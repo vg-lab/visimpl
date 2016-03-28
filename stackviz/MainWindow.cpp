@@ -27,6 +27,9 @@ MainWindow::MainWindow( QWidget* parent_ )
   _columnsNumber = 100;
   resizingEnabled = false;
 //  QTimer::singleShot( 0, this, SLOT( loadComplete( )));
+
+  _ui->toolBar->hide( );
+
 }
 
 void MainWindow::init( const std::string& zeqUri )

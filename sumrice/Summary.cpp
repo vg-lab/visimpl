@@ -49,7 +49,7 @@ Summary::Summary( QWidget* parent_,
 , _colorScaleGlobal( visimpl::T_COLOR_LOGARITHMIC )
 , _colorLocal( 0, 0, 128, 50 )
 , _colorGlobal( 255, 0, 0, 100 )
-, _heightPerRow( 50 )
+, _heightPerRow( 250 )
 , _autoNameSelection( false )
 {
 
@@ -63,7 +63,7 @@ Summary::Summary( QWidget* parent_,
   else if( _stackType == T_STACK_EXPANDABLE )
   {
     _maxColumns= 20;
-    _regionWidth = 0.1f;
+    _regionWidth = 0.02f;
     _summaryColumns = _maxColumns - 2;
 
     QVBoxLayout* upperLayout = new QVBoxLayout( );

@@ -23,7 +23,7 @@ public:
 
   void viewRegion( const visimpl::MultiLevelHistogram& histogram,
                    float marker,// float offset,
-                   float regionWidth = 0.1f);
+                   float regionWidth = 0.01f);
 
   virtual void paintEvent(QPaintEvent* event);
 
