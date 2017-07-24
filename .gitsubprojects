@@ -1,9 +1,12 @@
 # -*- mode: cmake -*-
-#git_subproject( ZeroEQ https://github.com/HBPVIS/ZeroEQ 3babd4f )
-#git_subproject( Lexis https://github.com/HBPVIS/Lexis.git 617eedb )
-#git_subproject( gmrvlex git@gitlab.gmrv.es:nsviz/gmrvlex.git c20b194 )
-#git_subproject(Brion https://github.com/BlueBrain/Brion.git 8b0c1f1)
-git_subproject( ReTo git@gitlab.gmrv.es:nsviz/ReTo.git 8592ec2 )
+
+#git_subproject(ZeroBuf https://github.com/HBPVIS/ZeroBuf.git 85e8d865)
+#git_subproject(vmmlib https://github.com/Eyescale/vmmlib.git f4b3706)
+#git_subproject(ZeroEQ https://github.com/HBPVIS/ZeroEQ 847025a)
+#git_subproject(Lexis https://github.com/HBPVIS/Lexis.git 92b8ff0b)
+#git_subproject(Brion https://github.com/BlueBrain/Brion.git 98db6dc0)
+#git_subproject(gmrvlex git@gitlab.gmrv.es:nsviz/gmrvlex.git simStatus)
+git_subproject(SimIL git@gitlab.gmrv.es:nsviz/SimIL.git fixed_zq)
+git_subproject(ReTo git@gitlab.gmrv.es:nsviz/ReTo.git master)
 git_subproject( prefr git@gitlab.gmrv.es:nsviz/prefr.git 1a3eeb9 )
-git_subproject( SimIL git@gitlab.gmrv.es:nsviz/SimIL.git f29f092 )
 git_subproject( scoop git@gitlab.gmrv.es:gmrv/scoop.git 14349d5 )
