@@ -35,7 +35,7 @@ namespace visimpl
 {
 
   static InitialConfig _initialConfigSimBlueConfig =
-      std::make_tuple( 0.5f, 20.0f, 20.0f, 1.0f );
+      std::make_tuple( 1.5f, 50.0f, 50.0f, 1.0f );
   static InitialConfig _initialConfigSimH5 =
       std::make_tuple( 0.005f, 20.0f, 0.1f, 500.0f );
 

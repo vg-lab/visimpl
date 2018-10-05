@@ -130,14 +130,14 @@ namespace visimpl
 
 
     _modelBase = new prefr::ColorOperationModel( _decayValue, _decayValue );
-    _modelBase->color.Insert( 0.0f, ( glm::vec4(0.f, 1.f, 0.f, 0.05)));
+    _modelBase->color.Insert( 0.0f, ( glm::vec4(0.f, 1.f, 0.f, 0.5)));
     _modelBase->color.Insert( 0.35f, ( glm::vec4(1, 0, 0, 0.2 )));
     _modelBase->color.Insert( 0.7f, ( glm::vec4(1.f, 1.f, 0, 0.2 )));
     _modelBase->color.Insert( 1.0f, ( glm::vec4(0, 0, 1.f, 0.2 )));
 
     _modelBase->velocity.Insert( 0.0f, 0.0f );
 
-    _modelBase->size.Insert( 0.0f, 20.0f );
+    _modelBase->size.Insert( 0.0f, 80.0f );
     _modelBase->size.Insert( 1.0f, 10.0f );
 
     _particleSystem->addModel( _modelBase );
