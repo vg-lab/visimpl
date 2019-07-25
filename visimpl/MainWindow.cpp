@@ -337,6 +337,19 @@ namespace visimpl
     openHDF5File( networkFile, simil::TSimSpikes, activityFile );
   }
 
+  void MainWindow::openCustomH5( const std::string& networkFile,
+                                      simil::TSimulationType simulationType,
+                                      const std::string& activityFile )
+  {
+    _openGLWidget->loadData( networkFile,
+                             simil::TDataType::TCUSTOMH5,
+                             simulationType,
+                             activityFile );
+    _configurePlayer( );
+  }
+
+
+
   void MainWindow::openSubsetEventFile( const std::string& filePath,
                                         bool append )
   {
@@ -1368,6 +1381,12 @@ namespace visimpl
   {
     if( source_ == SRC_UNDEFINED )
       return;
+
+    if( selectedSet.empty( ))
+    {
+      clearSelection( );
+      return;
+    }
 
     _domainManager->selection( selectedSet );
     _openGLWidget->setSelectedGIDs( selectedSet );

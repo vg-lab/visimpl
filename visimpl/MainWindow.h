@@ -63,6 +63,9 @@ namespace visimpl
                        const std::string& activityFile = "",
                        const std::string& subsetEventFile = "" );
 
+    void openCustomH5( const std::string& networkFile,
+                       simil::TSimulationType simulationType,
+                       const std::string& activityFile = "" );
 
   public slots:
 

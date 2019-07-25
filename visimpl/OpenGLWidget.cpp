@@ -38,6 +38,9 @@ namespace visimpl
       std::make_tuple( 0.5f, 20.0f, 20.0f, 1.0f );
   static InitialConfig _initialConfigSimH5 =
       std::make_tuple( 0.005f, 20.0f, 0.1f, 500.0f );
+  static InitialConfig _initialConfigDefault =
+      std::make_tuple( 0.5f, 20.0f, 20.0f, 1.0f );
+
 
   static float invRGBInt = 1.0f / 255;
 
@@ -237,7 +240,8 @@ namespace visimpl
 
     _deltaTime = 0.5f;
 
-    simil::SpikeData* spikeData = new simil::SpikeData( fileName, fileType, report );
+    simil::SpikeData* spikeData =
+        new simil::SpikeData( fileName, fileType, report );
     spikeData->reduceDataToGIDS( );
 
     simil::SpikesPlayer* spPlayer = new simil::SpikesPlayer( );
@@ -262,10 +266,15 @@ namespace visimpl
 
         break;
       default:
+
+        config = _initialConfigDefault;
         break;
     }
 
     scale = std::get< T_SCALE >( config );
+
+    if( scale == 0.0f )
+      scale = 1.0f;
 
     tGidPosMap gidPositions;
     auto gids = spPlayer->gids( );
@@ -992,6 +1001,16 @@ namespace visimpl
 
     if( setBoundingBox )
       _boundingBoxHome = boundingBox;
+
+    std::cout << "Bounding box: " << std::endl
+              << "min " << boundingBox.first.x
+              << " " << boundingBox.first.y
+              << " " << boundingBox.first.z
+              << std::endl
+              << "max:" << boundingBox.first.x
+              << " " << boundingBox.first.y
+              << " " << boundingBox.first.z
+              << std::endl;
 
     _focusOn( boundingBox );
 
