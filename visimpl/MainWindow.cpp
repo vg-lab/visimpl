@@ -345,7 +345,17 @@ namespace visimpl
                              simil::TDataType::TCUSTOMH5,
                              simulationType,
                              activityFile );
+
+    _domainManager = _openGLWidget->domainManager( );
+
     _configurePlayer( );
+
+    QStringList attributes = { "Morphological type" };
+
+    _comboAttribSelection->addItems( attributes );
+
+    _selectionManager->setGIDs( _domainManager->gids( ));
+
   }
 
 

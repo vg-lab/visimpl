@@ -249,6 +249,15 @@ namespace visimpl
     _player = spPlayer;
 //    _player->deltaTime( _deltaTime );
 
+    createParticleSystem( );
+
+    auto gids = spPlayer->gids( );
+    auto positions = spPlayer->positions( );
+
+    _domainManager = new DomainManager( );
+    _domainManager->init( _particleSystem, gids, positions );
+    _domainManager->initializeParticleSystemModels( );
+
 
     InitialConfig config;
     float scale = 1.0f;
@@ -258,12 +267,20 @@ namespace visimpl
       case simil::TBlueConfig:
 
         config = _initialConfigSimBlueConfig;
-
+#ifdef SIMIL_USE_BRION
+        _domainManager->loadAttributes( spPlayer->data( )->blueConfig( ));
+#endif
       break;
       case simil::THDF5:
 
         config = _initialConfigSimH5;
 
+        break;
+      case simil::TCUSTOMH5:
+
+        config = _initialConfigDefault;
+
+        _domainManager->loadAttributes( *spPlayer->data( )->networkCustomH5( ));
         break;
       default:
 
@@ -276,20 +293,13 @@ namespace visimpl
     if( scale == 0.0f )
       scale = 1.0f;
 
-    tGidPosMap gidPositions;
-    auto gids = spPlayer->gids( );
-    auto positions = spPlayer->positions( );
+    _domainManager->setScale( scale );
+    _domainManager->mode( TMODE_SELECTION );
+    updateCameraBoundingBox( true );
 
-    auto gidit = gids.begin( );
-    for( auto pos : positions )
-    {
-      vec3 position( pos.x( ), pos.y( ), pos.z( ));
+    _initClippingPlanes( );
 
-      gidPositions.insert( std::make_pair( *gidit, position * scale ));
-      ++gidit;
-    }
 
-    createParticleSystem( gidPositions );
 
     simulationDeltaTime( std::get< T_DELTATIME >( config ) );
     simulationStepsPerSecond( std::get< T_STEPS_PER_SEC >( config ) );
@@ -488,67 +498,66 @@ namespace visimpl
     }
   }
 
-  void OpenGLWidget::createParticleSystem( const tGidPosMap& gidPositions )
+  void OpenGLWidget::initShaders( void )
   {
     makeCurrent( );
-    prefr::Config::init( );
+     prefr::Config::init( );
 
-    // Initialize shader
-    _shaderParticlesDefault = new reto::ShaderProgram( );
-    _shaderParticlesDefault->loadVertexShaderFromText( prefr::prefrVertexShader );
-    _shaderParticlesDefault->loadFragmentShaderFromText( prefr::prefrFragmentShaderDefault );
-    _shaderParticlesDefault->compileAndLink( );
-    _shaderParticlesDefault->autocatching( );
+     // Initialize shader
+     _shaderParticlesDefault = new reto::ShaderProgram( );
+     _shaderParticlesDefault->loadVertexShaderFromText( prefr::prefrVertexShader );
+     _shaderParticlesDefault->loadFragmentShaderFromText( prefr::prefrFragmentShaderDefault );
+     _shaderParticlesDefault->compileAndLink( );
+     _shaderParticlesDefault->autocatching( );
 
-    _shaderParticlesCurrent = _shaderParticlesDefault;
-    _currentShader = T_SHADER_DEFAULT;
+     _shaderParticlesCurrent = _shaderParticlesDefault;
+     _currentShader = T_SHADER_DEFAULT;
 
-    // Initialize shader
-    _shaderParticlesSolid = new reto::ShaderProgram( );
-    _shaderParticlesSolid->loadVertexShaderFromText( prefr::prefrVertexShader );
-    _shaderParticlesSolid->loadFragmentShaderFromText( prefr::prefrFragmentShaderSolid );
-    _shaderParticlesSolid->compileAndLink( );
-    _shaderParticlesSolid->autocatching( );
-
-
-    _shaderPicking = new prefr::RenderProgram( );
-    _shaderPicking->loadVertexShaderFromText( prefr::prefrVertexShaderPicking );
-    _shaderPicking->loadFragmentShaderFromText( prefr::prefrFragmentShaderPicking );
-    _shaderPicking->compileAndLink( );
-
-    _shaderClippingPlanes = new reto::ShaderProgram( );
-    _shaderClippingPlanes->loadVertexShaderFromText( prefr::planeVertCode );
-    _shaderClippingPlanes->loadFragmentShaderFromText( prefr::planeFragCode );
-    _shaderClippingPlanes->compileAndLink( );
-    _shaderClippingPlanes->autocatching( );
+     // Initialize shader
+     _shaderParticlesSolid = new reto::ShaderProgram( );
+     _shaderParticlesSolid->loadVertexShaderFromText( prefr::prefrVertexShader );
+     _shaderParticlesSolid->loadFragmentShaderFromText( prefr::prefrFragmentShaderSolid );
+     _shaderParticlesSolid->compileAndLink( );
+     _shaderParticlesSolid->autocatching( );
 
 
+     _shaderPicking = new prefr::RenderProgram( );
+     _shaderPicking->loadVertexShaderFromText( prefr::prefrVertexShaderPicking );
+     _shaderPicking->loadFragmentShaderFromText( prefr::prefrFragmentShaderPicking );
+     _shaderPicking->compileAndLink( );
+
+     _shaderClippingPlanes = new reto::ShaderProgram( );
+     _shaderClippingPlanes->loadVertexShaderFromText( prefr::planeVertCode );
+     _shaderClippingPlanes->loadFragmentShaderFromText( prefr::planeFragCode );
+     _shaderClippingPlanes->compileAndLink( );
+     _shaderClippingPlanes->autocatching( );
+
+  }
+
+  void OpenGLWidget::createParticleSystem( void )
+  {
+
+    initShaders( );
 
     unsigned int maxParticles = _player->gids( ).size( );
 
     _particleSystem = new prefr::ParticleSystem( maxParticles * 2, _camera );
+    _particleSystem->renderDeadParticles( true );
+    _particleSystem->parallel( true );
+    _particleSystem->start();
+
+    prefr::Sorter* sorter = new prefr::Sorter( );
+    prefr::GLRenderer* renderer = new prefr::GLPickRenderer( );
+    _particleSystem->sorter( sorter );
+    _particleSystem->renderer( renderer );
+
     _flagResetParticles = true;
-
-    _domainManager = new DomainManager( _particleSystem, _player->gids( ) );
-
-#ifdef SIMIL_USE_BRION
-    _domainManager->init( gidPositions, _player->data( )->blueConfig( ));
-#else
-    _domainManager->init( gidPositions );
-#endif
-    _domainManager->initializeParticleSystem( );
 
     _pickRenderer =
         dynamic_cast< prefr::GLPickRenderer* >( _particleSystem->renderer( ));
 
     _pickRenderer->glPickProgram( _shaderPicking );
     _pickRenderer->setDefaultFBO( defaultFramebufferObject( ));
-
-    _domainManager->mode( TMODE_SELECTION );
-
-    updateCameraBoundingBox( true );
-
-    _initClippingPlanes( );
   }
 
 
@@ -997,6 +1006,7 @@ namespace visimpl
 
   void OpenGLWidget::updateCameraBoundingBox( bool setBoundingBox )
   {
+
     auto boundingBox = _domainManager->boundingBox( );
 
     if( setBoundingBox )
@@ -1479,8 +1489,8 @@ namespace visimpl
   {
     if( _rotation )
     {
-      _camera->localRotation( -( _mouseX - event_->x( )) * 0.01,
-                            ( _mouseY - event_->y( )) * 0.01 );
+      _camera->localRotation( -( _mouseX - event_->x( )) * 0.01, 0 );
+                            //( _mouseY - event_->y( )) * 0.01 );
       _mouseX = event_->x( );
       _mouseY = event_->y( );
     }

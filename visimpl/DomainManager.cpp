@@ -22,11 +22,35 @@ namespace visimpl
     {"EXC", "Excitatory"}, {"INH", "Inhibitory"}
   };
 
+  enum cerebellumAttribs
+  {
+    tcAttribName = 0,
+    tcAttribLabel,
+    tcAttribSize,
+    tcAttribColor
+  };
 
-  DomainManager::DomainManager( prefr::ParticleSystem* particleSystem,
-                                      const TGIDSet& gids)
-  : _particleSystem( particleSystem )
-  , _gids( gids )
+  static std::vector< std::tuple< std::string,
+                                  std::string,
+                                  float,
+                                  std::string
+                                  >> _attributeNameLabelsCerebellum =
+  {
+    { "Golgi", "Golgi cells", 8, "#00ff00" },
+    { "Glomeruli", "Glomeruli", 1.5, "#9c9c9c"},
+    { "Granule", "Granule cells", 2.5, "#ff0000" },
+    { "Purkinje", "Purkinje cells", 7.5, "#0000ff" },
+    { "MLI", "Molecular Layer Interconnections", 5, "#ff00ff" },
+    { "MLI", "Molecular Layer Interconnections", 5, "#ff00ff" },
+    { "DCNc", "Deep Cerebellar Nuclei cells", 10, "#000000" },
+    { "DCNi", "Deep Cerebellar Nuclei interneurons", 7, "#005500" },
+    { "IOn", "Inferior Olive neurons", 7.5, "#ff5500" },
+  };
+
+
+  DomainManager::DomainManager( )
+  : _particleSystem( nullptr )
+  , _scale( 1.0f )
   , _clusterSelected( nullptr )
   , _clusterUnselected( nullptr )
   , _clusterHighlighted( nullptr )
@@ -63,24 +87,18 @@ namespace visimpl
 
   }
 
-  void DomainManager::init( const tGidPosMap& positions
-#ifdef SIMIL_USE_BRION
-                            , const brion::BlueConfig* blueConfig
-#endif
-  )
+  void DomainManager::init( prefr::ParticleSystem* particleSystem,
+                            const TGIDSet& gids,
+                            const TPosVect& positions )
   {
-    _gidPositions = positions;
-
-#ifdef SIMIL_USE_BRION
-    if( blueConfig )
-      _gidTypes = _loadNeuronTypes( *blueConfig );
-#endif
-
+    _particleSystem = particleSystem;
+    _gids = gids;
+    _positions = positions;
 
     _sourceSelected = new SourceMultiPosition( );
 //    _sourceUnselected = new SourceMultiPosition( );
 
-    _sourceSelected->setPositions( _gidPositions );
+//    _sourceSelected->setPositions( _gidPositions );
 //    _sourceUnselected->setPositions( _gidPositions );
 
 //    _particleSystem->addSource( _sourceSelected );
@@ -97,18 +115,30 @@ namespace visimpl
     _loadPaletteColors( );
   }
 
-  void DomainManager::initializeParticleSystem( void )
+  void DomainManager::setScale( float scale_ )
+  {
+    _scale = scale_;
+
+    _gidPositions.clear( );
+
+    auto gidit = _gids.cbegin( );
+    for( const auto& pos : _positions )
+    {
+      vec3 position( pos.x( ), pos.y( ), pos.z( ));
+
+      _gidPositions.insert( std::make_pair( *gidit, position * _scale ));
+      ++gidit;
+    }
+
+  }
+
+  void DomainManager::initializeParticleSystemModels( void )
   {
     std::cout << "Initializing particle system..." << std::endl;
 
     _updater = new UpdaterStaticPosition( );
 
-    prefr::Sorter* sorter = new prefr::Sorter( );
-    prefr::GLRenderer* renderer = new prefr::GLPickRenderer( );
-
     _particleSystem->addUpdater( _updater );
-    _particleSystem->sorter( sorter );
-    _particleSystem->renderer( renderer );
 
     _modelOff = new prefr::ColorOperationModel( _decayValue, _decayValue );
     _modelOff->color.Insert( 0.0f, ( glm::vec4(0.1f, 0.1f, 0.1f, 0.2f)));
@@ -144,11 +174,96 @@ namespace visimpl
 
     _sampler = new prefr::PointSampler( );
 
-    _particleSystem->renderDeadParticles( true );
-    _particleSystem->parallel( true );
 
-    _particleSystem->start();
   }
+
+#ifdef SIMIL_USE_BRION
+  void DomainManager::loadAttributes( const brion::BlueConfig* blueConfig )
+  {
+    if( !blueConfig )
+      return;
+
+    const auto& gids = _gids;
+
+      try
+      {
+        brion::Circuit circuit( blueConfig->getCircuitSource( ));
+
+        uint32_t attributes = brion::NEURON_COLUMN_GID |
+                              brion::NEURON_MTYPE |
+                              brion::NEURON_ETYPE;
+
+
+        const brion::NeuronMatrix& attribsData = circuit.get( gids, attributes );
+
+        _namesTypesMorpho = circuit.getTypes( brion::NEURONCLASS_MORPHOLOGY_CLASS );
+        _namesTypesFunction = circuit.getTypes( brion::NEURONCLASS_FUNCTION_CLASS );
+
+        _typesMorpho.reserve( gids.size( ));
+        _typesFunction.reserve( gids.size( ));
+
+        for( unsigned int i = 0; i < gids.size( ); ++i )
+        {
+          unsigned int morphoType =
+              boost::lexical_cast< unsigned int >( attribsData[ i ][ 1 ]);
+
+          unsigned int functionType =
+              boost::lexical_cast< unsigned int >( attribsData[ i ][ 2 ]);
+
+          _typesMorpho.push_back( morphoType );
+          _typesFunction.push_back( functionType );
+        }
+
+      }
+      catch( ... )
+      {
+        brain::Circuit circuit( *blueConfig );
+        _namesTypesMorpho = circuit.getMorphologyTypeNames( );
+        _namesTypesFunction = circuit.getElectrophysiologyTypeNames( );
+
+        _typesMorpho = circuit.getMorphologyTypes( gids );
+        _typesFunction = circuit.getElectrophysiologyTypes( gids );
+
+      }
+
+      _loadedAttribs = { 0, 1 };
+
+      _gidTypes = _loadNeuronTypes( );
+  }
+#endif
+
+  void DomainManager::loadAttributes( const simil::CustomH5Network& network )
+  {
+
+    _typesMorpho = network.getTypes( );
+
+
+    _namesTypesMorpho.resize( _attributeNameLabelsCerebellum.size( ));
+
+    unsigned int counter = 0;
+
+    for( auto groupProperties : _attributeNameLabelsCerebellum )
+    {
+      const auto& name = std::get< tcAttribName >( groupProperties );
+      _namesTypesMorpho[ counter ] = name;
+
+      if( counter != 5 )
+      {
+        _customAttribColors.push_back( std::get< tcAttribColor >( groupProperties ));
+        _customAttribSizes.push_back( std::get< tcAttribSize >( groupProperties ));
+      }
+      ++counter;
+    }
+
+//    _customAttribOpacity = {  };
+
+    _loadedAttribs = { 0 };
+
+    _gidTypes = _loadNeuronTypes( );
+
+    _overridePaletteColors( _customAttribColors );
+  }
+
 
   const tGidPosMap& DomainManager::positions( void ) const
   {
@@ -339,7 +454,44 @@ namespace visimpl
 
   }
 
+  void DomainManager::_overridePaletteColors( const std::vector< std::string >& colors_ )
+  {
+    float brightFactor = 0.6f;
+    float darkFactor = 1.0f - brightFactor;
 
+    _paletteColors.clear( );
+
+    QColor color;
+
+    unsigned int counter = 0;
+
+    for( auto colorCode : colors_ )
+    {
+      QColor basec ( colorCode.c_str( ));
+
+      glm::vec4 baseColor( basec.red( ) * invRGBInt,
+                           basec.green( ) * invRGBInt,
+                           basec.blue( ) * invRGBInt, 0.6f );
+
+      color = QColor( baseColor.r * 255,
+                      baseColor.g * 255,
+                      baseColor.b * 255,
+                      baseColor.a * 255 );
+
+      glm::vec4 darkColor =
+          ( baseColor * brightFactor ) + ( glm::vec4( 0.1f, 0.1f, 0.1f, 0.2f ) * darkFactor );
+
+      QColor darkqColor = QColor( darkColor.r * 255,
+                                  darkColor.g * 255,
+                                  darkColor.b * 255,
+                                  darkColor.a * 255 );
+
+      _paletteColors.emplace_back( std::make_pair( color, darkqColor ));
+
+      ++counter;
+    }
+
+  }
 
 //  void DomainManager::showGroups( bool show )
 //  {
@@ -540,7 +692,8 @@ namespace visimpl
 
 //    _clusterSelected->setSource( _sourceSelected );
 //    _clusterUnselected->setSource( _sourceUnselected );
-//
+
+    _sourceSelected->setPositions( _gidPositions );
     _sourceSelected->setIdxTranslation( _particleToGID );
 //    _sourceUnselected->setIdxTranslation( _particleToGID );
 //
@@ -572,6 +725,12 @@ namespace visimpl
         new prefr::ColorOperationModel( *_modelBase );
     group->model( model );
 
+    if( !_customAttribSizes.empty( ))
+    {
+      model->size.Clear( );
+      model->size.Insert( 0.0f, _customAttribSizes[ idx ] + 1.0f );
+      model->size.Insert( 1.0f, _customAttribSizes[ idx ]);
+    }
     TTransferFunction colorVariation;
     auto colors = _paletteColors[ idx % _paletteColors.size( )];
     colorVariation.push_back( std::make_pair( 0.0f, colors.first ));
@@ -1002,43 +1161,6 @@ namespace visimpl
     return _modelBase;
   }
 
-//  std::vector< prefr::Cluster* > DomainManager::activeClusters( void )
-//  {
-//    std::vector< prefr::Cluster* > result;
-//
-//    if( _showGroups )
-//    {
-//      for( auto group : _groups )
-//      {
-//        if( !group->active( ))
-//          continue;
-//
-//        for( auto gid : group->gids( ))
-//        {
-//          auto it = _neuronGroup.find( gid );
-//          if( it != _neuronGroup.end( ) && group == it->second )
-//          {
-//            auto cluster = _neuronClusters.find( gid );
-//            result.push_back( cluster->second );
-//          }
-//
-//        }
-//      }
-//    }
-//    else
-//    {
-//      result.reserve( _selection.size( ));
-//      for( auto gid : _selection )
-//      {
-//        auto cluster = _neuronClusters.find( gid );
-//        result.push_back( cluster->second );
-//      }
-//    }
-//
-//    return result;
-//  }
-
-
   void DomainManager::decay( float decayValue )
   {
     _decayValue = decayValue;
@@ -1065,21 +1187,6 @@ namespace visimpl
   void DomainManager::resetParticles( void )
   {
     _particleSystem->run( false );
-
-//#ifdef VISIMPL_USE_OPENMP
-//    #pragma omp parallel for
-//    for( int i = 0; i < ( int )_particleSystem->clusters( ).size( ); i++ )
-//    {
-//      prefr::Cluster* cluster = _particleSystem->clusters( )[ i ];
-//#else
-//    for( auto cluster : _particleSystem->clusters( ))
-//    {
-//#endif
-//
-//      cluster->killParticles( false );
-//
-////      cluster->source( )->restart( );
-//    }
 
     auto particles = _particleSystem->retrieveActive( );
     for( int i = 0; i < ( int ) particles.size( ); ++i )
@@ -1120,53 +1227,11 @@ namespace visimpl
     return _namesTypesFunction;
   }
 
-#ifdef SIMIL_USE_BRION
-  tNeuronAttribs DomainManager::_loadNeuronTypes( const brion::BlueConfig& blueConfig )
+  tNeuronAttribs DomainManager::_loadNeuronTypes( void )
   {
     tNeuronAttribs result;
 
     const auto& gids = _gids;
-
-    try
-    {
-      brion::Circuit circuit( blueConfig.getCircuitSource( ));
-
-      uint32_t attributes = brion::NEURON_COLUMN_GID |
-                            brion::NEURON_MTYPE |
-                            brion::NEURON_ETYPE;
-
-
-      const brion::NeuronMatrix& attribsData = circuit.get( gids, attributes );
-
-      _namesTypesMorpho = circuit.getTypes( brion::NEURONCLASS_MORPHOLOGY_CLASS );
-      _namesTypesFunction = circuit.getTypes( brion::NEURONCLASS_FUNCTION_CLASS );
-
-      _typesMorpho.reserve( gids.size( ));
-      _typesFunction.reserve( gids.size( ));
-
-      for( unsigned int i = 0; i < gids.size( ); ++i )
-      {
-        unsigned int morphoType =
-            boost::lexical_cast< unsigned int >( attribsData[ i ][ 1 ]);
-
-        unsigned int functionType =
-            boost::lexical_cast< unsigned int >( attribsData[ i ][ 2 ]);
-
-        _typesMorpho.push_back( morphoType );
-        _typesFunction.push_back( functionType );
-      }
-
-    }
-    catch( ... )
-    {
-      brain::Circuit circuit( blueConfig );
-      _namesTypesMorpho = circuit.getMorphologyTypeNames( );
-      _namesTypesFunction = circuit.getElectrophysiologyTypeNames( );
-
-      _typesMorpho = circuit.getMorphologyTypes( gids );
-      _typesFunction = circuit.getElectrophysiologyTypes( gids );
-
-    }
 
     unsigned int counter = 0;
 
@@ -1174,16 +1239,14 @@ namespace visimpl
     {
       NeuronAttributes attribs;
 
-      for( unsigned int i = 0; i < ( unsigned int ) T_TYPE_UNDEFINED; ++i )
+      for( auto i : _loadedAttribs )
+//      for( unsigned int i = 0; i < ( unsigned int ) T_TYPE_UNDEFINED; ++i )
       {
         unsigned int typeValue =
             (( i == 0 ) ? _typesMorpho : _typesFunction )[ counter ];
 
         auto& stats = (( i == 0 ) ? _statsMorpho : _statsFunction );
-//        auto& typeIdx = ( i == 0 ) ? _typeToIdxMorpho : _typeToIdxFunction;
 
-        auto& indexBack =
-            ( i == 0 ) ? _idxToTypeMorpho : _idxToTypeFunction;
 
         auto attribFunctor =
             ( i == 0 ) ?  &std::get< T_TYPE_MORPHO >( attribs ) :
@@ -1194,8 +1257,6 @@ namespace visimpl
           statsIt = stats.insert( std::make_pair( typeValue, 0 )).first;
 
         ++statsIt->second;
-
-        indexBack.insert( std::make_pair( i, typeValue ));
 
         *attribFunctor = typeValue;
       }
@@ -1208,7 +1269,8 @@ namespace visimpl
 
     if( _autoGroupByName )
     {
-      for( unsigned int i = 0; i < ( unsigned int ) T_TYPE_UNDEFINED; ++i )
+      for( auto i : _loadedAttribs )
+//      for( unsigned int i = 0; i < ( unsigned int ) T_TYPE_UNDEFINED; ++i )
       {
 //        std::unordered_map< std::string, unsigned int > uniqueNames;
 
@@ -1262,32 +1324,32 @@ namespace visimpl
     }
 
 
-    std::cout << "Loaded attributes." << std::endl;
-    std::cout << "- Morphological: " << std::endl;
-    for( auto type : _statsMorpho )
-      std::cout << _namesTypesMorpho[ type.first ]
-                << " -> " << type.first
-                << " # " << type.second
-                << std::endl;
-
-    std::cout << " Grouped in: " << std::endl;
-    for( auto type : _namesIdxMorpho )
-      std::cout << type.second << ": " << type.first << std::endl;
-
-    std::cout << "- Functional: " << std::endl;
-    for( auto type : _statsFunction )
-      std::cout << _namesTypesFunction[ type.first ]
-                << " -> " << type.first
-                << " # " << type.second
-                << std::endl;
-
-    std::cout << " Grouped in: " << std::endl;
-    for( auto type : _namesIdxFunction )
-      std::cout << type.second << ": " << type.first << std::endl;
+//    std::cout << "Loaded attributes." << std::endl;
+//    std::cout << "- Morphological: " << std::endl;
+//    for( auto type : _statsMorpho )
+//      std::cout << _namesTypesMorpho[ type.first - 1 ]
+//                << " -> " << type.first
+//                << " # " << type.second
+//                << std::endl;
+//
+//    std::cout << " Grouped in: " << std::endl;
+//    for( auto type : _namesIdxMorpho )
+//      std::cout << type.second << ": " << type.first << std::endl;
+//
+//    std::cout << "- Functional: " << std::endl;
+//    for( auto type : _statsFunction )
+//      std::cout << _namesTypesFunction[ type.first ]
+//                << " -> " << type.first
+//                << " # " << type.second
+//                << std::endl;
+//
+//    std::cout << " Grouped in: " << std::endl;
+//    for( auto type : _namesIdxFunction )
+//      std::cout << type.second << ": " << type.first << std::endl;
 
     return result;
   }
-#endif // SIMIL_USE_BRION
+
 
   const std::vector< long unsigned int >& DomainManager::attributeValues( int attribNumber ) const
    {
@@ -1300,46 +1362,6 @@ namespace visimpl
    Strings DomainManager::attributeNames( int attribNumber, bool  ) const
    {
      Strings result;
-
-// //    auto statistics = _domainManager->attributeStatistics( );
-//     auto statistics =
-//         ( _currentAttrib == T_TYPE_MORPHO ) ? _statsMorpho : _statsFunction;
-//
-//     result.resize( statistics.size( ));
-//
-//     const auto& names = (( tNeuronAttributes ) attribNumber ) == T_TYPE_MORPHO ?
-//                         &_namesTypesMorpho : &_namesTypesFunction;
-//
-//     const auto& indices = (( tNeuronAttributes ) attribNumber ) == T_TYPE_MORPHO ?
-//                         &_typeToIdxMorpho : &_typeToIdxFunction;
-//
-// //    auto typeIds = ( _currentAttrib == T_TYPE_MORPHO ) ? &_typesMorpho : &_typesFunction;
-//
-//     for( auto attrib : statistics )
-//     {
-//       auto attribIdx = indices->find( attrib.first );
-//
-//       if( attribIdx == indices->end( ))
-//       {
-//         std::cout << "Attrib index not found " << attrib.first
-//                   << " in map " << indices->size( )
-//                   << std::endl;
-//         continue;
-//       }
-// //      unsigned int attribId = ( *typeIds )[ attrib.first ];
-//
-//       auto name = ( *names )[ attrib.first ];
-//
-//       if( labels )
-//       {
-//         auto labelIt = _attributeNameLabels.find( name );
-//         if( labelIt != _attributeNameLabels.end( ))
-//           name = labelIt->second;
-//       }
-//
-//       result[ attribIdx->second ] = ( name );
-//     }
-
 
      if( _groupByName )
      {
@@ -1360,11 +1382,6 @@ namespace visimpl
 
      }
      result.shrink_to_fit( );
-
- //    std::cout << "Attribute names: ";
- //    for( auto name : result )
- //      std::cout << " " << name;
- //    std::cout << std::endl;
 
      return result;
    }

@@ -37,19 +37,25 @@ namespace visimpl
   {
   public:
 
-    DomainManager( prefr::ParticleSystem* particleSystem, const TGIDSet& gids );
+    DomainManager( void );
 
-    ~DomainManager( );
+    ~DomainManager( void );
 
+
+    void init( prefr::ParticleSystem* particleSystem,
+               const TGIDSet& gids,
+               const TPosVect& positions );
+
+    void setScale( float scale_ );
 
 #ifdef SIMIL_USE_BRION
-    void init( const tGidPosMap& positions, const brion::BlueConfig* blueConfig );
-#else
-    void init( const tGidPosMap& positions );
+    void loadAttributes( const brion::BlueConfig* blueConfig );
 #endif
 
+    void loadAttributes( const simil::CustomH5Network& network );
 
-    void initializeParticleSystem( void );
+
+    void initializeParticleSystemModels( void );
 
     VisualGroup* addVisualGroup( const GIDUSet& group_, const std::string& name,
                                  bool overrideGIDs = false );
@@ -138,6 +144,7 @@ namespace visimpl
                                        float begin, float end );
 
     void _loadPaletteColors( void );
+    void _overridePaletteColors( const std::vector< std::string >& colors_ );
 
     void _clearSelectionView( void );
     void _clearGroupsView( void );
@@ -153,15 +160,17 @@ namespace visimpl
 
     SourceMultiPosition* _getSource( unsigned int numParticles );
 
-#ifdef SIMIL_USE_BRION
-    tNeuronAttribs _loadNeuronTypes( const brion::BlueConfig& blueConfig );
-#endif
+    tNeuronAttribs _loadNeuronTypes( void );
 
     prefr::ParticleSystem* _particleSystem;
 
+    TGIDSet _gids;
+    TPosVect _positions;
+
+    float _scale;
+
     tGidPosMap _gidPositions;
 
-    TGIDSet _gids;
 
     prefr::Cluster* _clusterSelected;
     prefr::Cluster* _clusterUnselected;
@@ -203,8 +212,13 @@ namespace visimpl
     bool _groupByName;
     bool _autoGroupByName;
 
+    std::vector< std::string > _customAttribColors;
+    std::vector< float > _customAttribSizes;
+    std::vector< float > _customAttribOpacity;
+
     tNeuronAttribs _gidTypes;
 
+    std::vector< unsigned int > _loadedAttribs;
 
     std::vector< std::string > _namesTypesMorpho;
     std::vector< std::string > _namesTypesFunction;
@@ -217,9 +231,6 @@ namespace visimpl
 
     tUintUMap _typeToIdxMorpho;
     tUintUMap _typeToIdxFunction;
-
-    tUintUMultimap _idxToTypeMorpho;
-    tUintUMultimap _idxToTypeFunction;
 
     tUintUMap _statsMorpho;
     tUintUMap _statsFunction;
