@@ -999,6 +999,14 @@ namespace stackviz
       auto result = cc.correlateSubset( correl, eventNames, deltaTime, 2600, 2900 );
     }
 
+    std::unordered_map< std::string, std::string > labels =
+    {
+     { "goclayerpattern_0", "GoC - P0"},
+     { "goclayerpattern_1", "GoC - P1"},
+     { "goclayerpattern_2", "GoC - P2"},
+     { "goclayerpattern_3", "GoC - P3"}
+    };
+
     for( auto correlationName : cc.correlationNames( ))
     {
       auto correlation = cc.correlation( correlationName );
@@ -1006,8 +1014,10 @@ namespace stackviz
       if( !correlation )
         continue;
 
+      auto label = labels.find( correlation->fullName );
+
       visimpl::Selection selection;
-      selection.name = correlation->fullName;
+      selection.name = ( label != labels.end( )) ? label->second : correlation->fullName;
       selection.gids = cc.getCorrelatedNeurons( correlation->fullName );
 
      _summary->AddNewHistogram( selection );

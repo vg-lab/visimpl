@@ -887,17 +887,24 @@ namespace visimpl
         globalColor.setAlpha( 100 );
         localColor.setAlpha( 100 );
 
+        QPen pen( Qt::black, Qt::SolidLine );
+        pen.setWidth( 3 );
+
         painter.setBrush( Qt::NoBrush );
-        painter.setPen( QPen( Qt::black, Qt::SolidLine ));
+        painter.setPen( pen );
 
         QLine line( QPoint( 0, currentHeight), QPoint( width( ), currentHeight ));
         painter.drawLine( line );
 
-        painter.setPen( QPen( globalColor, Qt::SolidLine ));
+        pen.setColor( globalColor );
+
+        painter.setPen( pen );
         painter.drawPath( _mainHistogram._cachedGlobalRep );
 
+        pen.setColor( localColor );
+
         painter.setBrush( Qt::NoBrush );
-        painter.setPen( QPen( localColor, Qt::SolidLine ));
+        painter.setPen( pen );
         painter.drawPath( _mainHistogram._cachedLocalRep );
       }
 

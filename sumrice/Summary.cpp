@@ -621,7 +621,7 @@ namespace visimpl
       mainRow.histogram->name( "All" );
       QString labelText( "All" );
       mainRow.label = new QLabel( labelText );
-      mainRow.label->setMinimumWidth( _maxLabelWidth );
+//      mainRow.label->setMinimumWidth( _maxLabelWidth );
       mainRow.label->setMaximumWidth( _maxLabelWidth );
       mainRow.label->setMinimumHeight( _heightPerRow );
       mainRow.label->setMaximumHeight( _heightPerRow );
@@ -665,6 +665,14 @@ namespace visimpl
           float startPercentage;
           float endPercentage;
 
+          std::unordered_map< std::string, std::string > labels =
+          {
+           { "pattern_0", "P0"},
+           { "pattern_1", "P1"},
+           { "pattern_2", "P2"},
+           { "pattern_3", "P3"}
+          };
+
           unsigned int counter = 0;
           for( auto it = timeFrames.first; it != timeFrames.second; ++it, ++counter )
           {
@@ -699,13 +707,17 @@ namespace visimpl
 
             _events.push_back( timeFrame );
 
-            QLabel* label = new QLabel( timeFrame.name.c_str( ));
+            auto labelIt = labels.find( timeFrame.name );
+
+            QLabel* label = new QLabel(
+                labelIt != labels.end( ) ? labelIt->second.c_str() : timeFrame.name.c_str( ));
             label->setMinimumHeight( 20 );
-            label->setMinimumWidth( _maxLabelWidth );
+//            label->setMinimumWidth( _maxLabelWidth );
             label->setMaximumWidth( _maxLabelWidth );
             label->setMinimumHeight( _heightPerRow );
             label->setMaximumHeight( _heightPerRow );
             label->setToolTip( timeFrame.name.c_str( ));
+            label->setStyleSheet( "font: 12pt;" );
 
             EventWidget* eventWidget = new EventWidget( );
             eventWidget->name( timeFrame.name );
@@ -885,11 +897,12 @@ namespace visimpl
 
     currentRow.histogram = histogram;
     currentRow.label = new QLabel( name.c_str( ));
-    currentRow.label->setMinimumWidth( _maxLabelWidth );
+//    currentRow.label->setMinimumWidth( _maxLabelWidth );
     currentRow.label->setMaximumWidth( _maxLabelWidth );
     currentRow.label->setMinimumHeight( _heightPerRow );
     currentRow.label->setMaximumHeight( _heightPerRow );
     currentRow.label->setToolTip( name.c_str( ));
+    currentRow.label->setStyleSheet( "font: 12pt;" );
 //    currentRow.checkBox = new QCheckBox( );
 
     unsigned int row = _histogramWidgets.size( );
