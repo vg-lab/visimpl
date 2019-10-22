@@ -886,6 +886,21 @@ namespace visimpl
     }
     //TODO
 
+    std::unordered_map< std::string, std::string > labels =
+    {
+     { "goclayer", "Golgi Cells"},
+     { "mflayer", "Mossy Fibers"},
+     { "pattern_0", "MF - P0"},
+     { "pattern_1", "MF - P1"},
+     { "pattern_2", "MF - P2"},
+     { "pattern_3", "MF - P3"},
+     { "goclayerpattern_0", "GoC - P0"},
+     { "goclayerpattern_1", "GoC - P1"},
+     { "goclayerpattern_2", "GoC - P2"},
+     { "goclayerpattern_3", "GoC - P3"}
+    };
+
+
     histogram->setMinimumHeight( _heightPerRow );
     histogram->setMaximumHeight( _heightPerRow );
     histogram->setMinimumWidth( _sizeChartHorizontal );
@@ -895,13 +910,16 @@ namespace visimpl
 
     histogram->_events = &_events;
 
+    auto label = labels.find( name );
+    std::string labelText = (label != labels.end( )) ? label->second : name;
+
     currentRow.histogram = histogram;
-    currentRow.label = new QLabel( name.c_str( ));
+    currentRow.label = new QLabel( labelText.c_str( ));
 //    currentRow.label->setMinimumWidth( _maxLabelWidth );
     currentRow.label->setMaximumWidth( _maxLabelWidth );
     currentRow.label->setMinimumHeight( _heightPerRow );
     currentRow.label->setMaximumHeight( _heightPerRow );
-    currentRow.label->setToolTip( name.c_str( ));
+    currentRow.label->setToolTip( labelText.c_str( ));
     currentRow.label->setStyleSheet( "font: 12pt;" );
 //    currentRow.checkBox = new QCheckBox( );
 

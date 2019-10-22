@@ -297,6 +297,12 @@ namespace visimpl
     _domainManager->mode( TMODE_SELECTION );
     updateCameraBoundingBox( true );
 
+    glm::vec3 cameraPosition ( _camera->position( )[ 0 ],
+                               _camera->position( )[ 1 ],
+                               _camera->position( )[ 2 ] );
+
+    _lastCameraPosition = cameraPosition;
+
     _initClippingPlanes( );
 
 
@@ -1489,7 +1495,8 @@ namespace visimpl
   {
     if( _rotation )
     {
-      _camera->localRotation( -( _mouseX - event_->x( )) * 0.01, 0 );
+      _camera->localRotation( -( _mouseX - event_->x( )) * 0.01, 
+                            0 );
                             //( _mouseY - event_->y( )) * 0.01 );
       _mouseX = event_->x( );
       _mouseY = event_->y( );

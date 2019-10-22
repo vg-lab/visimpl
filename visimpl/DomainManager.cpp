@@ -423,6 +423,7 @@ namespace visimpl
 
 //    float invSize = 1.0f / ( colors.size( ) - 1 );
 
+    float brightOpacity = 0.8f;
     float brightFactor = 0.4f;
     float darkFactor = 1.0f - brightFactor;
 
@@ -434,7 +435,8 @@ namespace visimpl
 
       glm::vec4 baseColor( color.red( ) * invRGBInt,
                            color.green( ) * invRGBInt,
-                           color.blue( ) * invRGBInt, 0.6f );
+                           color.blue( ) * invRGBInt,
+                           brightOpacity );
 
       color = QColor( baseColor.r * 255,
                       baseColor.g * 255,

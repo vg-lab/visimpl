@@ -301,6 +301,8 @@ namespace visimpl
                              simulationType,
                              activityFile );
 
+    _domainManager = _openGLWidget->domainManager( );
+
     openSubsetEventFile( subsetEventFile, true );
 
     _configurePlayer( );
