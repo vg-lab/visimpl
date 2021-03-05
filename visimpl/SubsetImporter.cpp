@@ -144,7 +144,7 @@ namespace visimpl
   {
     std::vector< std::string > result;
 
-    auto selectSubsetIfChecked = [&result, this](const std::pair<const std::string, tSubsetLine> &row)
+    auto selectSubsetIfChecked = [&result](const std::pair<const std::string, tSubsetLine> &row)
     {
       if( std::get< sl_checkbox >( row.second )->isChecked( ))
         result.push_back( row.first );

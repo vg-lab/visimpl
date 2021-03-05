@@ -107,7 +107,7 @@ namespace visimpl
     };
 
     OpenGLWidget( QWidget* parent = 0,
-                  Qt::WindowFlags windowFlags = 0,
+                  Qt::WindowFlags windowFlags = Qt::WindowFlags( ),
                   const std::string& zeqUri = "" );
     virtual ~OpenGLWidget();
 

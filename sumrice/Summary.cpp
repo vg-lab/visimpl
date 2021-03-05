@@ -1570,7 +1570,7 @@ namespace visimpl
   {
     constexpr float minScale = 1.0f;
 
-    const bool sign = ( event_->delta() > 0 );
+    const bool sign = ( event_->angleDelta().y() > 0 );
     const float adjustment = ( _scaleStep * ( sign ? 1 : ( -1 )));
 
     if( event_->modifiers().testFlag( Qt::ControlModifier ))
