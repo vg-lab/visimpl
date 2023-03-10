@@ -123,34 +123,14 @@ void LoaderThread::run( )
         }
 
 
-        std::packaged_task< std::unique_ptr< simil::SimulationData >( ) >
-          simulationTask(
-          [ this , url , port ]( )
-          {
-            return m_rest->loadSimulationData( url , port );
-          } );
-
-        auto simulationDataFuture = simulationTask.get_future( );
-        std::thread simulationThread( std::move( simulationTask ));
+        m_data = m_rest->loadSimulationData( url , port );
 
         if ( m_network == nullptr )
         {
           // The override network is not defined.
           // Let's load it!
-          std::packaged_task< std::unique_ptr< simil::Network >( ) > networkTask(
-            [ this , url , port ]( )
-            {
-              return m_rest->loadNetwork( url , port );
-            } );
-
-          auto networkFuture = networkTask.get_future( );
-          std::thread networkThread( std::move( networkTask ));
-          networkThread.join( );
-          m_network = networkFuture.get( );
+          m_network = m_rest->loadNetwork( url , port );
         }
-
-        simulationThread.join( );
-        m_data = simulationDataFuture.get( );
 
         emit progress( 50 );
         emit network( m_data->positions( ).size( ));
@@ -213,7 +193,7 @@ void LoaderThread::setRESTConfiguration(
   m_type = simil::TDataType::TREST;
   m_restConfig = config;
 
-  m_network = config.network.lock();
+  m_network = config.network.lock( );
 
   if ( m_rest )
   {
