@@ -20,6 +20,7 @@
  *
  */
 
+#include "simil/loaders/LoaderRestData.h"
 #include "sumrice/ConnectRESTDialog.h"
 #ifdef WIN32
 #include <winsock2.h>
@@ -491,7 +492,7 @@ namespace visimpl
 #ifdef SIMIL_WITH_REST_API
 
     simil::LoaderRestData::Configuration _restConnectionInformation;
-    bool _alreadyConnected;
+    std::shared_ptr< simil::LoaderRestData::Looper > _restLooper;
 
 #endif
 

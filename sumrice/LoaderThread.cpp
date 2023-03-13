@@ -67,6 +67,12 @@ LoaderThread::simulationData( ) const
   return m_data;
 }
 
+std::shared_ptr< simil::LoaderRestData::Looper >
+LoaderThread::dataLooper( ) const
+{
+  return m_looper;
+}
+
 std::string LoaderThread::errors( ) const
 {
   return m_errors;
@@ -91,7 +97,7 @@ void LoaderThread::run( )
       {
         auto spikesData = new simil::SpikeData( m_arg1 , m_type , m_arg2 );
         spikesData->reduceDataToGIDS( );
-        m_data = std::unique_ptr< simil::SimulationData >( spikesData );
+        m_data = std::shared_ptr< simil::SpikeData >( spikesData );
 
         emit progress( 50 );
 
@@ -123,7 +129,8 @@ void LoaderThread::run( )
         }
 
 
-        m_data = m_rest->loadSimulationData( url , port );
+        m_looper = m_rest->loadSimulationDataAsync( url , port );
+        m_data = m_looper->data;
 
         if ( m_network == nullptr )
         {

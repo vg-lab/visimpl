@@ -1,8 +1,8 @@
 # -*- mode: cmake -*-
-#git_subproject( ZeroEQ https://github.com/HBPVis/ZeroEQ.git 7289016 )
-#git_subproject( Lexis https://github.com/HBPVis/Lexis.git c24dc07 )
-#git_subproject( gmrvlex https://github.com/vg-lab/gmrvlex.git c20b194 )
-#git_subproject( Brion https://github.com/BlueBrain/Brion.git 073f356 )
+git_subproject( ZeroEQ https://github.com/HBPVis/ZeroEQ.git 7289016 )
+git_subproject( Lexis https://github.com/HBPVis/Lexis.git c24dc07 )
+git_subproject( gmrvlex https://github.com/vg-lab/gmrvlex.git c20b194 )
+git_subproject( Brion https://github.com/BlueBrain/Brion.git 073f356 )
 git_subproject( ReTo https://github.com/gmrvvis/ReTo.git bd0c110 )
 git_subproject( SimIL https://github.com/gmrvvis/SimIL.git 78f316c0 )
 git_subproject( scoop https://github.com/gmrvvis/scoop.git b3326cd )
