@@ -74,6 +74,8 @@ set(VISIMPL_HEADERS
 
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
+cmrc_add_resource_library(visimpl_dummy)
+
 set(VISIMPL_LINK_LIBRARIES
   Qt5::Core
   Qt5::Widgets
@@ -84,6 +86,8 @@ set(VISIMPL_LINK_LIBRARIES
   sumrice
   scoop
   acuterecorder
+  neon
+  visimpl_dummy
 )
 
 if(WIN32)

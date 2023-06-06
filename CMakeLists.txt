@@ -14,7 +14,7 @@ set( visimpl_VERSION_ABI 6 )
 
 SET( VISIMPL_LICENSE "GPL")
 
-set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -51,7 +51,8 @@ include(GitExternal)
 set(VISIMPL_DESCRIPTION "Visimpl")
 set(COMMON_PROJECT_DOMAIN es.vg-lab)
 
-include(Common)
+include(Common) # CMake Common overrides the C++ standard to C++ 10
+set(CMAKE_CXX_STANDARD 20) # BUT I WANT C++ 20 >:(
 
 option(VISIMPL_WITH_ZEQ "VISIMPL_WITH_ZEQ" ON)
 option(VISIMPL_WITH_GMRVLEX "VISIMPL_WITH_GMRVLEX" ON)
@@ -91,6 +92,7 @@ list( APPEND VISIMPL_DEPENDENT_LIBRARIES
   Qt5OpenGL
   Boost
   acuterecorder
+  neon
 )
 
 if( OPENMP_FOUND )
@@ -120,9 +122,12 @@ endif( )
 
 if (SIMIL_WITH_REST_API)
   add_definitions(-DSIMIL_WITH_REST_API=1)
-endif()  
+endif()
 
 common_find_package_post()
+include(neon/CMake/CMakeRC.cmake)
+add_subdirectory(neon)
+include_directories(neon/src)
 
 add_subdirectory( sumrice )
 add_subdirectory( visimpl )
