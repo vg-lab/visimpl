@@ -28,6 +28,7 @@
 // ViSimpl
 #include <ui_visimpl.h>
 #include "OpenGLWidget.h"
+#include "VulkanWidget.h"
 #include "VisualGroup.h"
 #include "SelectionManagerWidget.h"
 #include "SubsetImporter.h"
@@ -404,6 +405,8 @@ namespace visimpl
     QIcon _pauseIcon;
 
     OpenGLWidget* _openGLWidget;
+    QVulkanInstance _vulkanInstance;
+    QWidget* _vulkanWidget;
     DomainManager* _domainManager;
     simil::SubsetEventManager* _subsetEvents;
     visimpl::Summary* _summary;

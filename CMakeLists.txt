@@ -126,7 +126,6 @@ endif()
 
 common_find_package_post()
 include(neon/CMake/CMakeRC.cmake)
-add_subdirectory(neon)
 include_directories(neon/src)
 
 add_subdirectory( sumrice )

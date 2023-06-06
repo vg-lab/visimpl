@@ -36,6 +36,7 @@ set(VISIMPL_SOURCES
   resources.qrc
 
   MainWindow.cpp
+  VulkanWidget.cpp
   OpenGLWidget.cpp
 
   VisualGroup.cpp
@@ -55,6 +56,7 @@ set(VISIMPL_SOURCES
 set(VISIMPL_HEADERS
   ${PROJECT_BINARY_DIR}/include/visimpl/version.h
   OpenGLWidget.h
+  VulkanWidget.h
   MainWindow.h
 
   VisualGroup.h
