@@ -21,6 +21,7 @@
  */
 
 #include "sumrice/ConnectRESTDialog.h"
+
 #ifdef WIN32
 #include <winsock2.h>
 #endif
@@ -28,16 +29,19 @@
 // ViSimpl
 #include <ui_visimpl.h>
 #include "OpenGLWidget.h"
-#include "VulkanWidget.h"
 #include "VisualGroup.h"
 #include "SelectionManagerWidget.h"
 #include "SubsetImporter.h"
 
 // Qt
 #include <QMainWindow>
+#include <qvulkaninstance.h>
 
 // Sumrice
 #include <sumrice/sumrice.h>
+
+// Neon
+#include <engine/Engine.h>
 
 // C++
 #include <memory>
@@ -341,6 +345,7 @@ namespace visimpl
     void changePlanesColor( const QColor& );
 
   protected:
+
     void _initSimControlDock( void );
 
     void _initPlaybackDock( void );
@@ -405,7 +410,6 @@ namespace visimpl
     QIcon _pauseIcon;
 
     OpenGLWidget* _openGLWidget;
-    QVulkanInstance _vulkanInstance;
     QWidget* _vulkanWidget;
     DomainManager* _domainManager;
     simil::SubsetEventManager* _subsetEvents;
@@ -497,6 +501,11 @@ namespace visimpl
     bool _alreadyConnected;
 
 #endif
+
+    // Neon
+    QVulkanInstance _vulkanInstance;
+    std::unique_ptr< neon::Application > _neonApplication;
+    std::shared_ptr< neon::Room > _room;
 
   };
 } // namespace visimpl

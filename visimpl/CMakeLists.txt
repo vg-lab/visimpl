@@ -36,7 +36,6 @@ set(VISIMPL_SOURCES
   resources.qrc
 
   MainWindow.cpp
-  VulkanWidget.cpp
   OpenGLWidget.cpp
 
   VisualGroup.cpp
@@ -51,12 +50,15 @@ set(VISIMPL_SOURCES
   particlelab/StaticGradientModel.cpp
 
   render/Plane.cpp
+
+
+  neon/NeonUtils.cpp
+  neon/GlobalUpdaterComponent.cpp
 )
 
 set(VISIMPL_HEADERS
   ${PROJECT_BINARY_DIR}/include/visimpl/version.h
   OpenGLWidget.h
-  VulkanWidget.h
   MainWindow.h
 
   VisualGroup.h
@@ -72,11 +74,21 @@ set(VISIMPL_HEADERS
   particlelab/StaticGradientModel.h
 
   render/Plane.h
+
+
+  neon/NeonUtils.h
+  neon/GlobalUpdaterComponent.h
 )
 
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
-cmrc_add_resource_library(visimpl_dummy)
+cmrc_add_resource_library(
+        visimpl_shaders
+        NAMESPACE shaders
+        WHENCE shaders
+        shaders/particle.vert
+        shaders/particle.frag
+)
 
 set(VISIMPL_LINK_LIBRARIES
   Qt5::Core
@@ -89,7 +101,7 @@ set(VISIMPL_LINK_LIBRARIES
   scoop
   acuterecorder
   neon
-  visimpl_dummy
+  visimpl_shaders
 )
 
 if(WIN32)

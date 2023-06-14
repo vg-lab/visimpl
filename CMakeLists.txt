@@ -73,6 +73,7 @@ common_find_package( SimIL REQUIRED )
 common_find_package( plab REQUIRED )
 common_find_package( scoop REQUIRED )
 common_find_package( acuterecorder REQUIRED )
+common_find_package( Vulkan REQUIRED )
 
 if ( VISIMPL_WITH_OPENMP )
   common_find_package( OpenMP )
