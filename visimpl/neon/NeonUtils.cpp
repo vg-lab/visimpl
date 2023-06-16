@@ -27,6 +27,7 @@
 #include <utility>
 
 #include <util/component/CameraMovementComponent.h>
+#include <util/DeferredUtils.h>
 
 #include "GlobalUpdaterComponent.h"
 
@@ -69,6 +70,21 @@ namespace visimpl
       app , "render" , globalDescriptor );
     app->setRender( render );
 
+
+    std::vector< neon::FrameBufferTextureCreateInfo > infos{
+      neon::TextureFormat::R32FG32FB32FA32F ,
+      neon::TextureFormat::R8 ,
+    };
+
+    auto accumulationFrameBuffer = std::make_shared< neon::SimpleFrameBuffer >(
+      app , infos , false );
+    accumulationFrameBuffer->setClearColor( 0 , glm::vec4( 0.0f ));
+    accumulationFrameBuffer->setClearColor( 1 , glm::vec4( 1.0f ));
+
+    render->addRenderPass( std::make_shared< neon::DefaultRenderPassStrategy >(
+      accumulationFrameBuffer ));
+
+
     auto swapFrameBuffer = std::make_shared< neon::QTSwapChainFrameBuffer >(
       app );
 
@@ -79,11 +95,21 @@ namespace visimpl
     app->setRoom( room );
 
 
-    auto material = createParticleMaterial( app , swapFrameBuffer );
+    auto material = createParticleMaterial( app , accumulationFrameBuffer );
     auto model = createParticleModel( app , material );
+    auto screenMaterial = createScreenMaterial(
+      app ,
+      swapFrameBuffer ,
+      accumulationFrameBuffer->getTextures( )[ 0 ] ,
+      accumulationFrameBuffer->getTextures( )[ 1 ]
+    );
+    auto screenModel = createScreenModel( app , screenMaterial );
 
     app->getAssets( ).store( material , neon::AssetStorageMode::PERMANENT );
     app->getAssets( ).store( model , neon::AssetStorageMode::PERMANENT );
+    app->getAssets( ).store( screenMaterial ,
+                             neon::AssetStorageMode::PERMANENT );
+    app->getAssets( ).store( screenModel , neon::AssetStorageMode::PERMANENT );
 
     initGameObjects( room.get( ));
 
@@ -103,7 +129,54 @@ namespace visimpl
     info.descriptions.vertex = ParticleVertexData::getDescription( );
     info.descriptions.instance = ParticleInstanceData::getDescription( );
 
+    neon::MaterialAttachmentBlending addBlending;
+    addBlending.blend = true;
+    addBlending.colorSourceBlendFactor = neon::BlendFactor::ONE;
+    addBlending.colorDestinyBlendFactor = neon::BlendFactor::ONE;
+
+    neon::MaterialAttachmentBlending revealBlending;
+    revealBlending.blend = true;
+    revealBlending.colorSourceBlendFactor = neon::BlendFactor::ZERO;
+    revealBlending.colorDestinyBlendFactor = neon::BlendFactor::ONE_MINUS_SRC_COLOR;
+
+    info.blending.attachmentsBlending.push_back( addBlending );
+    info.blending.attachmentsBlending.push_back( revealBlending );
+
     return std::make_shared< neon::Material >( app , "particle" , info );
+  }
+
+  std::shared_ptr< neon::Material >
+  createScreenMaterial( neon::Application* app ,
+                        std::shared_ptr< neon::FrameBuffer > frameBuffer ,
+                        const std::shared_ptr< neon::Texture >& accumulation ,
+                        const std::shared_ptr< neon::Texture >& reveal )
+  {
+    auto shader = createShader( app , "screen" ,
+                                "screen.vert" , "screen.frag" );
+
+    std::vector< neon::ShaderUniformBinding > bindings{
+      neon::ShaderUniformBinding::image( ) ,
+      neon::ShaderUniformBinding::image( )
+    };
+
+    auto descriptor = std::make_shared< neon::ShaderUniformDescriptor >(
+      app , "screen" , bindings );
+
+    neon::MaterialCreateInfo info( std::move( frameBuffer ) , shader );
+    info.descriptions.vertex = neon::deferred_utils::DeferredVertex::getDescription( );
+    info.descriptions.uniform = descriptor;
+
+    neon::MaterialAttachmentBlending blending;
+    blending.blend = true;
+    blending.alphaSourceBlendFactor = neon::BlendFactor::ZERO;
+    blending.alphaDestinyBlendFactor = neon::BlendFactor::ONE;
+
+    info.blending.attachmentsBlending.push_back(blending);
+
+    auto material = std::make_shared< neon::Material >( app , "screen" , info );
+    material->getUniformBuffer( )->setTexture( 0 , accumulation );
+    material->getUniformBuffer( )->setTexture( 1 , reveal );
+    return material;
   }
 
   std::shared_ptr< neon::Model >
@@ -123,9 +196,21 @@ namespace visimpl
     mesh->setMeshData( vertices , indices );
 
     std::vector< std::shared_ptr< neon::Mesh>> meshes{ mesh };
-    return std::make_shared< neon::Model >( app , "particle" , meshes ,
-                                            MAX_INSTANCES );
+    auto model = std::make_shared< neon::Model >( app , "particle" , meshes ,
+                                                  MAX_INSTANCES );
+    model->defineInstanceStruct< ParticleInstanceData >( );
+    return model;
   }
+
+  std::shared_ptr< neon::Model >
+  createScreenModel( neon::Application* app ,
+                     const std::shared_ptr< neon::Material >& material )
+  {
+    auto model = neon::deferred_utils::createScreenModel( app , "screen" );
+    model->addMaterial( material );
+    return model;
+  }
+
 
   neon::InputDescription ParticleVertexData::getDescription( )
   {
@@ -141,7 +226,7 @@ namespace visimpl
   neon::InputDescription ParticleInstanceData::getDescription( )
   {
     neon::InputDescription description(
-      sizeof( ParticleVertexData ) ,
+      sizeof( ParticleInstanceData ) ,
       neon::InputRate::INSTANCE
     );
     description.addAttribute( 3 , 0 );
@@ -151,6 +236,8 @@ namespace visimpl
 
   void initGameObjects( neon::Room* room )
   {
+    room->getCamera( ).lookAt( glm::vec3( 0 , 0 , 1 ));
+
     auto updaterGO = room->newGameObject( );
     updaterGO->setName( "Updater" );
     updaterGO->newComponent< GlobalUpdaterComponent >( );
@@ -164,9 +251,25 @@ namespace visimpl
 
     if ( model.has_value( ))
     {
+      constexpr int AMOUNT = 10000;
+      for ( int i = 0; i < AMOUNT; i++ )
+      {
+        int squared = std::sqrt( AMOUNT );
+        auto testGO = room->newGameObject( );
+        testGO->setName( "Test " + std::to_string( i ));
+        testGO->newComponent< neon::GraphicComponent >( model.value( ))
+          ->uploadData(
+            ParticleInstanceData{{ i / squared , 0 , i % squared }} );
+      }
+    }
+
+    auto screenModel = room->getApplication( )->getAssets( ).get< neon::Model >(
+      "screen" );
+    if ( screenModel.has_value( ))
+    {
       auto testGO = room->newGameObject( );
-      testGO->setName( "Test" );
-      testGO->newComponent< neon::GraphicComponent >( model.value( ));
+      testGO->setName( "Screen Model" );
+      testGO->newComponent< neon::GraphicComponent >( screenModel.value( ));
     }
   }
 }

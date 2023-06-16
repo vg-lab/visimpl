@@ -88,6 +88,8 @@ cmrc_add_resource_library(
         WHENCE shaders
         shaders/particle.vert
         shaders/particle.frag
+        shaders/screen.vert
+        shaders/screen.frag
 )
 
 set(VISIMPL_LINK_LIBRARIES

@@ -58,9 +58,20 @@ namespace visimpl
   createParticleMaterial( neon::Application* app ,
                           std::shared_ptr< neon::FrameBuffer > frameBuffer );
 
+  std::shared_ptr< neon::Material >
+  createScreenMaterial( neon::Application* app ,
+                        std::shared_ptr< neon::FrameBuffer > frameBuffer ,
+                        const std::shared_ptr< neon::Texture >& accumulation ,
+                        const std::shared_ptr< neon::Texture >& reveal);
+
   std::shared_ptr< neon::Model >
   createParticleModel( neon::Application* app ,
                        const std::shared_ptr< neon::Material >& material );
+
+  std::shared_ptr< neon::Model >
+  createScreenModel( neon::Application* app ,
+                     const std::shared_ptr< neon::Material >& material );
+
 
   void initGameObjects( neon::Room* room );
 

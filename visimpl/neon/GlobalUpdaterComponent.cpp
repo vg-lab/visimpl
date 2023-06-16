@@ -43,4 +43,7 @@ void GlobalUpdaterComponent::onPreDraw( )
       camera.getViewProjection( )
     } );
 
+
+  //std::cout << camera.getPosition( ).x << ", " << camera.getPosition( ).y
+  //          << ", " << camera.getPosition( ).z << std::endl;
 }
