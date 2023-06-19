@@ -53,7 +53,8 @@ set(VISIMPL_SOURCES
 
 
   neon/NeonUtils.cpp
-  neon/GlobalUpdaterComponent.cpp
+  neon/component/GlobalUpdaterComponent.cpp
+  neon/component/ParticleClusterComponent.cpp
 )
 
 set(VISIMPL_HEADERS
@@ -77,7 +78,8 @@ set(VISIMPL_HEADERS
 
 
   neon/NeonUtils.h
-  neon/GlobalUpdaterComponent.h
+  neon/component/GlobalUpdaterComponent.h
+  neon/component/ParticleClusterComponent.h
 )
 
 include_directories(${CMAKE_CURRENT_BINARY_DIR})

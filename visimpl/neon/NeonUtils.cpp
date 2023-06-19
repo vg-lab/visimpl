@@ -29,7 +29,8 @@
 #include <util/component/CameraMovementComponent.h>
 #include <util/DeferredUtils.h>
 
-#include "GlobalUpdaterComponent.h"
+#include <visimpl/neon/component/GlobalUpdaterComponent.h>
+#include <visimpl/neon/component/ParticleClusterComponent.h>
 
 CMRC_DECLARE( shaders );
 
@@ -96,7 +97,6 @@ namespace visimpl
 
 
     auto material = createParticleMaterial( app , accumulationFrameBuffer );
-    auto model = createParticleModel( app , material );
     auto screenMaterial = createScreenMaterial(
       app ,
       swapFrameBuffer ,
@@ -106,7 +106,6 @@ namespace visimpl
     auto screenModel = createScreenModel( app , screenMaterial );
 
     app->getAssets( ).store( material , neon::AssetStorageMode::PERMANENT );
-    app->getAssets( ).store( model , neon::AssetStorageMode::PERMANENT );
     app->getAssets( ).store( screenMaterial ,
                              neon::AssetStorageMode::PERMANENT );
     app->getAssets( ).store( screenModel , neon::AssetStorageMode::PERMANENT );
@@ -171,7 +170,7 @@ namespace visimpl
     blending.alphaSourceBlendFactor = neon::BlendFactor::ZERO;
     blending.alphaDestinyBlendFactor = neon::BlendFactor::ONE;
 
-    info.blending.attachmentsBlending.push_back(blending);
+    info.blending.attachmentsBlending.push_back( blending );
 
     auto material = std::make_shared< neon::Material >( app , "screen" , info );
     material->getUniformBuffer( )->setTexture( 0 , accumulation );
@@ -179,11 +178,11 @@ namespace visimpl
     return material;
   }
 
-  std::shared_ptr< neon::Model >
+  std::unique_ptr< neon::Model >
   createParticleModel( neon::Application* app ,
                        const std::shared_ptr< neon::Material >& material )
   {
-    constexpr uint32_t MAX_INSTANCES = 2000000;
+    constexpr uint32_t MAX_INSTANCES = 100000000;
 
     std::vector< float > vertices = {
       -0.5f , -0.5f , 0.0f ,
@@ -196,7 +195,7 @@ namespace visimpl
     mesh->setMeshData( vertices , indices );
 
     std::vector< std::shared_ptr< neon::Mesh>> meshes{ mesh };
-    auto model = std::make_shared< neon::Model >( app , "particle" , meshes ,
+    auto model = std::make_unique< neon::Model >( app , "particle" , meshes ,
                                                   MAX_INSTANCES );
     model->defineInstanceStruct< ParticleInstanceData >( );
     return model;
@@ -246,21 +245,33 @@ namespace visimpl
     movementGO->setName( "Movement" );
     movementGO->newComponent< neon::CameraMovementComponent >( );
 
-    auto model = room->getApplication( )->getAssets( ).get< neon::Model >(
+    auto material = room->getApplication( )->getAssets( ).get< neon::Material >(
       "particle" );
 
-    if ( model.has_value( ))
+    if ( material.has_value( ))
     {
-      constexpr int AMOUNT = 10000;
-      for ( int i = 0; i < AMOUNT; i++ )
+      auto clusterGO = room->newGameObject( );
+      clusterGO->setName( "Cluster" );
+      auto cluster = clusterGO->newComponent< ParticleClusterComponent >(
+        room->getApplication( ) , material.value( ));
+
+      GIDUSet ids;
+      tGidPosMap positions;
+
+      constexpr uint32_t AMOUNT = 10000;
+      uint32_t cubic = std::cbrt( AMOUNT );
+      for ( uint32_t i = 0; i < AMOUNT; i++ )
       {
-        int squared = std::sqrt( AMOUNT );
-        auto testGO = room->newGameObject( );
-        testGO->setName( "Test " + std::to_string( i ));
-        testGO->newComponent< neon::GraphicComponent >( model.value( ))
-          ->uploadData(
-            ParticleInstanceData{{ i / squared , 0 , i % squared }} );
+        uint32_t x = i % cubic;
+        uint32_t z = ( i / cubic ) % cubic;
+        uint32_t y = ( i / cubic ) / cubic;
+
+        ids.insert( i );
+        vec3 pos{ x , y , z };
+        positions.insert( std::make_pair( i , pos ));
       }
+
+      cluster->setParticleData( ids , positions );
     }
 
     auto screenModel = room->getApplication( )->getAssets( ).get< neon::Model >(

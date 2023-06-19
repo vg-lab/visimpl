@@ -22,28 +22,33 @@
 // Created by gaelr on 14/06/23.
 //
 
-#ifndef VISIMPL_GLOBALUPDATERCOMPONENT_H
-#define VISIMPL_GLOBALUPDATERCOMPONENT_H
+#include "GlobalUpdaterComponent.h"
 
-#include <engine/Engine.h>
-
-class GlobalUpdaterComponent : public neon::Component
+namespace visimpl
 {
 
-public:
-
-  struct GlobalData
+  GlobalUpdaterComponent::GlobalUpdaterComponent( )
   {
-    glm::mat4 view;
-    glm::mat4 projection;
-    glm::mat4 viewProjection;
-  };
+  }
 
-  GlobalUpdaterComponent( );
+  void GlobalUpdaterComponent::onPreDraw( )
+  {
+    auto& camera = getRoom( )->getCamera( );
 
-  void onPreDraw() override;
+    camera.setFrustum( camera.getFrustum( ).withAspectRatio(
+      getApplication( )->getAspectRatio( )));
 
-};
+    getApplication( )->getRender( )->getGlobalUniformBuffer( ).uploadData(
+      0 ,
+      GlobalData{
+        camera.getView( ) ,
+        camera.getFrustum( ).getProjection( ) ,
+        camera.getViewProjection( )
+      } );
 
 
-#endif //VISIMPL_GLOBALUPDATERCOMPONENT_H
+    //std::cout << camera.getPosition( ).x << ", " << camera.getPosition( ).y
+    //          << ", " << camera.getPosition( ).z << std::endl;
+  }
+
+}

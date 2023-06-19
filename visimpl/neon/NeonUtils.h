@@ -64,7 +64,7 @@ namespace visimpl
                         const std::shared_ptr< neon::Texture >& accumulation ,
                         const std::shared_ptr< neon::Texture >& reveal);
 
-  std::shared_ptr< neon::Model >
+  std::unique_ptr< neon::Model >
   createParticleModel( neon::Application* app ,
                        const std::shared_ptr< neon::Material >& material );
 
