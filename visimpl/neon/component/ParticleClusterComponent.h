@@ -25,6 +25,8 @@
 #ifndef VISIMPL_PARTICLECLUSTERCOMPONENT_H
 #define VISIMPL_PARTICLECLUSTERCOMPONENT_H
 
+#include <optional>
+
 #include <engine/Engine.h>
 
 #include <visimpl/types.h>
@@ -37,6 +39,7 @@ namespace visimpl
 
     std::unique_ptr< neon::Model > _model;
 
+    GIDUSet _neuronIds;
     std::unordered_map< uint32_t , uint32_t* > _neuronInstances;
     tBoundingBox _boundingBox;
     bool _active;
@@ -44,12 +47,16 @@ namespace visimpl
   public:
 
     explicit ParticleClusterComponent(
-      neon::Application* application,
+      neon::Application* application ,
       std::shared_ptr< neon::Material > material );
 
     ~ParticleClusterComponent( ) override;
 
-    void onStart() override;
+    void onStart( ) override;
+
+    neon::Model* getModel( ) const;
+
+    const GIDUSet& getNeuronIds( ) const;
 
     const tBoundingBox& getBoundingBox( ) const;
 
@@ -58,6 +65,10 @@ namespace visimpl
     void setActive( bool active );
 
     void setParticleData( const GIDUSet& gids , const tGidPosMap& positions );
+
+    void changeMaterial( std::shared_ptr< neon::Material > material );
+
+    std::optional< uint32_t > getInstanceId( uint32_t neuronId ) const;
 
   };
 

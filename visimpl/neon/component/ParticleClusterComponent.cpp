@@ -33,6 +33,7 @@ namespace visimpl
     neon::Application* application ,
     std::shared_ptr< neon::Material > material )
     : _model( visimpl::createParticleModel( application , material ))
+    , _neuronIds( )
     , _neuronInstances( )
     , _boundingBox( )
     , _active( true )
@@ -52,6 +53,16 @@ namespace visimpl
     getRoom( )->markUsingModel( _model.get( ));
   }
 
+  neon::Model* ParticleClusterComponent::getModel( ) const
+  {
+    return _model.get( );
+  }
+
+  const GIDUSet& ParticleClusterComponent::getNeuronIds( ) const
+  {
+    return _neuronIds;
+  }
+
   const tBoundingBox& ParticleClusterComponent::getBoundingBox( ) const
   {
     return _boundingBox;
@@ -60,6 +71,18 @@ namespace visimpl
   void ParticleClusterComponent::setParticleData( const GIDUSet& gids ,
                                                   const tGidPosMap& positions )
   {
+    _neuronIds = gids;
+
+    // Clear
+    std::queue< uint32_t* > unusedIds;
+    for ( const auto& [_ , id]: _neuronInstances )
+    {
+      unusedIds.emplace( id );
+    }
+    _neuronInstances.clear( );
+
+    float inf = -std::numeric_limits< float >::infinity( );
+
     float minLimit = std::numeric_limits< float >::min( );
     float maxLimit = std::numeric_limits< float >::max( );
     glm::vec3 min( maxLimit , maxLimit , maxLimit );
@@ -67,20 +90,31 @@ namespace visimpl
 
     for ( const uint32_t& id: gids )
     {
-      auto result = _model->createInstance( );
-      if ( !result.isOk( ))
+      uint32_t* instanceId;
+
+      if ( !unusedIds.empty( ))
       {
-        std::cerr << result.getError( ) << std::endl;
-        break;
+        instanceId = unusedIds.front( );
+        unusedIds.pop( );
+      }
+      else
+      {
+        auto result = _model->createInstance( );
+        if ( !result.isOk( ))
+        {
+          std::cerr << result.getError( ) << std::endl;
+          break;
+        }
+        instanceId = result.getResult( );
       }
 
-      _neuronInstances.insert( std::make_pair( id , result.getResult( )));
+      _neuronInstances.insert( std::make_pair( id , instanceId ));
 
       auto vec = positions.find( id );
       if ( vec != positions.end( ))
       {
         glm::vec3 v{ vec->second.x , vec->second.y , vec->second.z };
-        _model->uploadData( *result.getResult( ) , ParticleInstanceData{ v } );
+        _model->uploadData( *instanceId , ParticleInstanceData{ v , inf } );
 
         min = glm::min( min , v );
         max = glm::max( max , v );
@@ -89,6 +123,12 @@ namespace visimpl
       {
         std::cerr << "Couldn't find position for neuron " << id << std::endl;
       }
+    }
+
+    while ( !unusedIds.empty( ))
+    {
+      _model->freeInstance( *unusedIds.front( ));
+      unusedIds.pop( );
     }
 
     _boundingBox = std::make_pair( min , max );
@@ -111,6 +151,25 @@ namespace visimpl
     {
       getRoom( )->unmarkUsingModel( _model.get( ));
     }
+  }
+
+  void ParticleClusterComponent::changeMaterial(
+    std::shared_ptr< neon::Material > material )
+  {
+    for ( uint32_t i = 0; i < _model->getMeshesAmount( ); ++i )
+    {
+      auto& materials = _model->getMesh( i )->getMaterials( );
+      materials.clear( );
+      materials.insert( material );
+    }
+  }
+
+  std::optional< uint32_t >
+  ParticleClusterComponent::getInstanceId( uint32_t neuronId ) const
+  {
+    auto id = _neuronInstances.find( neuronId );
+    if ( id == _neuronInstances.end( )) return { };
+    return *id->second;
   }
 
 }

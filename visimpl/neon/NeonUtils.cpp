@@ -121,12 +121,20 @@ namespace visimpl
                           std::shared_ptr< neon::FrameBuffer > frameBuffer )
   {
 
+    std::vector< neon::ShaderUniformBinding > bindings = {
+      { neon::UniformBindingType::BUFFER , sizeof( int ) } ,
+    };
+
+    auto descriptor = std::make_shared< neon::ShaderUniformDescriptor >(
+      app , "particle" , bindings );
+
     auto shader = createShader( app , "particle" ,
                                 "particle.vert" , "particle.frag" );
 
     neon::MaterialCreateInfo info( std::move( frameBuffer ) , shader );
     info.descriptions.vertex = ParticleVertexData::getDescription( );
     info.descriptions.instance = ParticleInstanceData::getDescription( );
+    info.descriptions.uniform = descriptor;
 
     neon::MaterialAttachmentBlending addBlending;
     addBlending.blend = true;
@@ -141,7 +149,9 @@ namespace visimpl
     info.blending.attachmentsBlending.push_back( addBlending );
     info.blending.attachmentsBlending.push_back( revealBlending );
 
-    return std::make_shared< neon::Material >( app , "particle" , info );
+    auto m = std::make_shared< neon::Material >( app , "particle" , info );
+    m->getUniformBuffer( )->uploadData( 0 , 0 );
+    return m;
   }
 
   std::shared_ptr< neon::Material >
@@ -182,7 +192,7 @@ namespace visimpl
   createParticleModel( neon::Application* app ,
                        const std::shared_ptr< neon::Material >& material )
   {
-    constexpr uint32_t MAX_INSTANCES = 100000000;
+    constexpr uint32_t MAX_INSTANCES = 1000000;
 
     std::vector< float > vertices = {
       -0.5f , -0.5f , 0.0f ,

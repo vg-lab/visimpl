@@ -41,6 +41,7 @@ namespace visimpl
   struct ParticleInstanceData
   {
     glm::vec3 position;
+    float timestamp;
 
     static neon::InputDescription getDescription( );
 
@@ -62,7 +63,7 @@ namespace visimpl
   createScreenMaterial( neon::Application* app ,
                         std::shared_ptr< neon::FrameBuffer > frameBuffer ,
                         const std::shared_ptr< neon::Texture >& accumulation ,
-                        const std::shared_ptr< neon::Texture >& reveal);
+                        const std::shared_ptr< neon::Texture >& reveal );
 
   std::unique_ptr< neon::Model >
   createParticleModel( neon::Application* app ,
