@@ -134,6 +134,47 @@ namespace visimpl
     _boundingBox = std::make_pair( min , max );
   }
 
+  void ParticleClusterComponent::processSpikes(
+    const std::unordered_map< uint32_t , float >& spikes ,
+    bool killAllParticles )
+  {
+    if ( killAllParticles )
+    {
+      float inf = -std::numeric_limits< float >::infinity( );
+      for ( const auto& neuron: _neuronIds )
+      {
+        auto instance = _neuronInstances.find( neuron );
+        if ( instance == _neuronInstances.end( )) continue;
+        auto data = *_model->fetchData< ParticleInstanceData >(
+          *instance->second );
+
+        auto time = spikes.find( neuron );
+        if ( time != spikes.end( ))
+        {
+          data.timestamp = time->second;
+        }
+        else
+        {
+          data.timestamp = inf;
+        }
+
+        _model->uploadData( *instance->second , data );
+      }
+    }
+    else
+    {
+      for ( const auto& [neuron , time]: spikes )
+      {
+        auto instance = _neuronInstances.find( neuron );
+        if ( instance == _neuronInstances.end( )) continue;
+        auto data = *_model->fetchData< ParticleInstanceData >(
+          *instance->second );
+        data.timestamp = time;
+        _model->uploadData( *instance->second , data );
+      }
+    }
+  }
+
   bool ParticleClusterComponent::isActive( ) const
   {
     return _active;

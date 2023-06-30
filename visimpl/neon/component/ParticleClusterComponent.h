@@ -34,6 +34,12 @@
 namespace visimpl
 {
 
+  class ParticleClusterData
+  {
+    static constexpr size_t GRADIENT_SIZE = 256;
+    glm::vec4 gradient[GRADIENT_SIZE];
+  };
+
   class ParticleClusterComponent : public neon::Component
   {
 
@@ -65,6 +71,9 @@ namespace visimpl
     void setActive( bool active );
 
     void setParticleData( const GIDUSet& gids , const tGidPosMap& positions );
+
+    void processSpikes( const std::unordered_map< uint32_t , float >& spikes ,
+                        bool killAllParticles );
 
     void changeMaterial( std::shared_ptr< neon::Material > material );
 

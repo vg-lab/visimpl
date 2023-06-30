@@ -36,8 +36,8 @@ namespace visimpl
 
   ParticleDomainManager::ParticleDomainManager(
     neon::Room* room ,
-    std::shared_ptr< neon::FrameBuffer > blendFrameBuffer ,
-    std::shared_ptr< neon::FrameBuffer > swapFrameBuffer )
+    std::shared_ptr <neon::FrameBuffer> blendFrameBuffer ,
+    std::shared_ptr <neon::FrameBuffer> swapFrameBuffer )
     : _room( room )
     , _mode( VisualMode::Selection )
     , _defaultMaterial(
@@ -268,41 +268,7 @@ namespace visimpl
     const simil::SpikesCRange& spikes ,
     bool killParticles )
   {
-    auto* model = _selectionCluster->getModel( );
-    auto input = parseInput( spikes );
-
-    if ( killParticles )
-    {
-      float inf = -std::numeric_limits< float >::infinity( );
-      // We have to map everything!
-      auto map = static_cast<ParticleInstanceData*>(model->mapInstanceData( ));
-      size_t size = model->getInstanceAmount( );
-      for ( size_t i = 0; i < size; ++i )
-      {
-        auto particle = map + i;
-        particle->timestamp = inf;
-      }
-    }
-
-    auto map = _selectionCluster->mapData( );
-    const uint32_t size = _selectionCluster->size( );
-    for ( uint32_t i = 0; i < size; i++ )
-    {
-      auto particle = map + i;
-      if ( killParticles )
-      {
-        particle->timestamp = -std::numeric_limits< float >::infinity( );
-      }
-
-      auto gid = _selectionGids.at( i );
-      auto value = input.find( gid );
-      if ( value != input.cend( ))
-      {
-        particle->timestamp = value->second;
-      }
-    }
-
-    _selectionCluster->unmapData( );
+    _selectionCluster->processSpikes( parseInput( spikes ) , killParticles );
   }
 
   void ParticleDomainManager::processGroupSpikes(
@@ -312,25 +278,7 @@ namespace visimpl
     auto input = parseInput( spikes );
     for ( const auto& item: _groupClusters )
     {
-      auto cluster = item.second->getCluster( );
-      auto map = cluster->mapData( );
-      uint32_t size = cluster->size( );
-      for ( uint32_t i = 0; i < size; i++ )
-      {
-        auto particle = map + i;
-        if ( killParticles )
-        {
-          particle->timestamp = -std::numeric_limits< float >::infinity( );
-        }
-        auto gid = item.second->getGids( ).at( i );
-        auto value = input.find( gid );
-        if ( value != input.cend( ))
-        {
-          particle->timestamp = value->second;
-        }
-      }
-
-      cluster->unmapData( );
+      item.second->processSpikes( input , killParticles );
     }
   }
 
@@ -341,25 +289,7 @@ namespace visimpl
     auto input = parseInput( spikes );
     for ( const auto& item: _attributeClusters )
     {
-      auto cluster = item.second->getCluster( );
-      auto map = cluster->mapData( );
-      const uint32_t size = cluster->size( );
-      for ( uint32_t i = 0; i < size; i++ )
-      {
-        auto particle = map + i;
-        if ( killParticles )
-        {
-          particle->timestamp = -std::numeric_limits< float >::infinity( );
-        }
-        auto gid = item.second->getGids( ).at( i );
-        auto value = input.find( gid );
-        if ( value != input.cend( ))
-        {
-          particle->timestamp = value->second;
-        }
-      }
-
-      cluster->unmapData( );
+      item.second->processSpikes( input , killParticles );
     }
   }
 

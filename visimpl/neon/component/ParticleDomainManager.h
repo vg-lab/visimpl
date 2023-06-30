@@ -106,7 +106,6 @@ namespace visimpl
 
 #endif
 
-
     void processInput(
       const simil::SpikesCRange& spikes , bool killParticles );
 
