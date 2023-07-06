@@ -39,7 +39,6 @@ set(VISIMPL_SOURCES
   OpenGLWidget.cpp
 
   VisualGroup.cpp
-  DomainManager.cpp
 
   SelectionManagerWidget.cpp
   SubsetImporter.cpp
@@ -53,9 +52,11 @@ set(VISIMPL_SOURCES
 
 
   neon/NeonUtils.cpp
+  neon/ParticleDomainManager.cpp
   neon/component/GlobalUpdaterComponent.cpp
   neon/component/ParticleClusterComponent.cpp
-  neon/component/ParticleDomainManager.cpp
+  neon/component/PlayerComponent.cpp
+  neon/component/CameraControllerComponent.cpp
 )
 
 set(VISIMPL_HEADERS
@@ -64,7 +65,6 @@ set(VISIMPL_HEADERS
   MainWindow.h
 
   VisualGroup.h
-  DomainManager.h
 
   SelectionManagerWidget.h
   SubsetImporter.h
@@ -79,9 +79,11 @@ set(VISIMPL_HEADERS
 
 
   neon/NeonUtils.h
+  neon/ParticleDomainManager.h
   neon/component/GlobalUpdaterComponent.h
   neon/component/ParticleClusterComponent.h
-  neon/component/ParticleDomainManager.h
+  neon/component/PlayerComponent.h
+  neon/component/CameraControllerComponent.h
 )
 
 include_directories(${CMAKE_CURRENT_BINARY_DIR})

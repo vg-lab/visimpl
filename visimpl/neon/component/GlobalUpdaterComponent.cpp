@@ -28,6 +28,8 @@ namespace visimpl
 {
 
   GlobalUpdaterComponent::GlobalUpdaterComponent( )
+    : _time( 0.0f )
+    , _decay( 1.0f )
   {
   }
 
@@ -43,12 +45,34 @@ namespace visimpl
       GlobalData{
         camera.getView( ) ,
         camera.getFrustum( ).getProjection( ) ,
-        camera.getViewProjection( )
+        camera.getViewProjection( ) ,
+        _time ,
+        _decay
       } );
 
 
     //std::cout << camera.getPosition( ).x << ", " << camera.getPosition( ).y
-    //          << ", " << camera.getPosition( ).z << std::endl;
+    //          << ", " << camera.getPosition( ).z << swtd::endl;
+  }
+
+  float GlobalUpdaterComponent::getTime( ) const
+  {
+    return _time;
+  }
+
+  void GlobalUpdaterComponent::setTime( float time )
+  {
+    _time = time;
+  }
+
+  float GlobalUpdaterComponent::getDecay( ) const
+  {
+    return _decay;
+  }
+
+  void GlobalUpdaterComponent::setDecay( float decay )
+  {
+    _decay = decay;
   }
 
 }

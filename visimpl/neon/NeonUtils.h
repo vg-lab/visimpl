@@ -26,9 +26,13 @@
 #define VISIMPL_NEONUTILS_H
 
 #include <engine/Engine.h>
+#include <visimpl/neon/component/GlobalUpdaterComponent.h>
+#include <visimpl/neon/component/PlayerComponent.h>
 
 namespace visimpl
 {
+
+  class OpenGLWidget;
 
   struct ParticleVertexData
   {
@@ -47,13 +51,19 @@ namespace visimpl
 
   };
 
+  struct NeonGameObjects {
+    neon::IdentifiableWrapper<GlobalUpdaterComponent> globalUpdater;
+    neon::IdentifiableWrapper<PlayerComponent> player;
+  };
+
   std::shared_ptr< neon::ShaderProgram >
   createShader( neon::Application* application ,
                 const std::string& name ,
                 const std::string& vert ,
                 const std::string& frag );
 
-  std::shared_ptr< neon::Room > initVisimplRender( neon::Application* app );
+  std::shared_ptr< neon::Room > initVisimplRender( neon::Application* app ,
+                                                   OpenGLWidget* openGL );
 
   std::shared_ptr< neon::Material >
   createParticleMaterial( neon::Application* app ,
@@ -65,6 +75,9 @@ namespace visimpl
                         const std::shared_ptr< neon::Texture >& accumulation ,
                         const std::shared_ptr< neon::Texture >& reveal );
 
+  std::shared_ptr< neon::ShaderUniformDescriptor >
+  getParticleModelUniformDescriptor( neon::Application* app );
+
   std::unique_ptr< neon::Model >
   createParticleModel( neon::Application* app ,
                        const std::shared_ptr< neon::Material >& material );
@@ -74,7 +87,7 @@ namespace visimpl
                      const std::shared_ptr< neon::Material >& material );
 
 
-  void initGameObjects( neon::Room* room );
+  NeonGameObjects initGameObjects( neon::Room* room );
 
 }
 

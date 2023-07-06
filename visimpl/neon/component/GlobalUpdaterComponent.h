@@ -33,6 +33,9 @@ namespace visimpl
   class GlobalUpdaterComponent : public neon::Component
   {
 
+    float _time;
+    float _decay;
+
   public:
 
     struct GlobalData
@@ -40,11 +43,21 @@ namespace visimpl
       glm::mat4 view;
       glm::mat4 projection;
       glm::mat4 viewProjection;
+      float time;
+      float decay;
     };
 
     GlobalUpdaterComponent( );
 
     void onPreDraw( ) override;
+
+    float getTime( ) const;
+
+    void setTime( float time );
+
+    float getDecay( ) const;
+
+    void setDecay( float decay );
 
   };
 

@@ -51,10 +51,13 @@
 
 #include <sstream>
 #include <QOpenGLFunctions_4_0_Core>
+#include <visimpl/neon/ParticleDomainManager.h>
+#include <visimpl/neon/component/PlayerComponent.h>
 
 #include "types.h"
 #include "render/Plane.h"
-#include "DomainManager.h"
+
+#include <engine/Engine.h>
 
 class QLabel;
 
@@ -66,6 +69,9 @@ struct streamDotSeparator : std::numpunct< char >
 
 namespace visimpl
 {
+
+  class NeonGameObjects;
+
   /** \class CameraPosition
    * \brief Implements a structure to serialize and store camera positions.
    *
@@ -221,7 +227,7 @@ namespace visimpl
 
     vec3 circuitScaleFactor( void ) const;
 
-    DomainManager* domainManager( void );
+    ParticleDomainManager* domainManager( void );
 
     void SetAlphaBlendingAccumulative( bool accumulative = true );
 
@@ -362,6 +368,12 @@ namespace visimpl
     float getSimulationDecayValue( void );
 
     GIDVec getPlanesContainedElements( void ) const;
+
+    void initNeonData(
+      neon::Room* room ,
+      std::shared_ptr< neon::FrameBuffer > blend ,
+      std::shared_ptr< neon::FrameBuffer > swap ,
+      NeonGameObjects& gameObjects);
 
   protected:
     void _resolveFlagsOperations( void );
@@ -557,7 +569,7 @@ namespace visimpl
     std::vector< std::vector< bool >> _eventsActivation;
     float _deltaEvents;
 
-    DomainManager _domainManager;
+    std::unique_ptr< ParticleDomainManager > _domainManager;
     tBoundingBox _boundingBoxHome;
     QString _homePosition;
 
@@ -574,6 +586,8 @@ namespace visimpl
     unsigned int _weightFrameBuffer;
     unsigned int _accumulationTexture;
     unsigned int _revealTexture;
+
+    neon::IdentifiableWrapper< PlayerComponent > _playerController;
   };
 } // namespace visimpl
 

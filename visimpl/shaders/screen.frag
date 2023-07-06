@@ -40,8 +40,9 @@ void main()
     vec4 accumulation = texelFetch(accumulation, coords, 0);
 
     // suppress overflow
-    if (isinf(max3(abs(accumulation.rgb))))
-    accumulation.rgb = vec3(accumulation.a);
+    if (isinf(max3(abs(accumulation.rgb)))) {
+        accumulation.rgb = vec3(accumulation.a);
+    }
 
     // prevent floating point precision bug
     vec3 average_color = accumulation.rgb / max(accumulation.a, EPSILON);

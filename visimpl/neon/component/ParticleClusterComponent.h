@@ -34,10 +34,13 @@
 namespace visimpl
 {
 
-  class ParticleClusterData
+  struct ParticleClusterData
   {
     static constexpr size_t GRADIENT_SIZE = 256;
     glm::vec4 gradient[GRADIENT_SIZE];
+    float sizes[GRADIENT_SIZE];
+    float gradientDuration;
+    float sizeDuration;
   };
 
   class ParticleClusterComponent : public neon::Component
@@ -49,6 +52,10 @@ namespace visimpl
     std::unordered_map< uint32_t , uint32_t* > _neuronInstances;
     tBoundingBox _boundingBox;
     bool _active;
+
+    ParticleClusterData _clusterData;
+    TColorVec _gradient;
+    TSizeFunction _sizes;
 
   public:
 
@@ -78,6 +85,44 @@ namespace visimpl
     void changeMaterial( std::shared_ptr< neon::Material > material );
 
     std::optional< uint32_t > getInstanceId( uint32_t neuronId ) const;
+
+    const TColorVec& getGradient( ) const;
+
+    const TSizeFunction& getParticleSize( ) const;
+
+    void setGradient( const TColorVec& gradient );
+
+    void setParticleSize( const TSizeFunction& size );
+
+  private:
+
+    template< typename T >
+    static T getGradientPoint(
+      const std::vector< std::pair< float , T >>& gradient ,
+      float t )
+    {
+      if ( gradient.empty( )) return T();
+      int size = static_cast<int>(gradient.size( ));
+      int first = size - 1;
+      for ( int i = 0; i < size; i++ )
+      {
+        if ( gradient[ i ].first > t )
+        {
+          first = i - 1;
+          break;
+        }
+      }
+
+      if ( first == -1 ) return gradient[ 0 ].second;
+      if ( first == size - 1 ) return gradient[ first ].second;
+
+      float start = gradient[ first ].first;
+      float end = gradient[ first + 1 ].first;
+      float normalizedT = ( t - start ) / ( end - start );
+
+      return glm::mix( gradient[ first ].second , gradient[ first + 1 ].second ,
+                       normalizedT );
+    }
 
   };
 

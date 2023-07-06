@@ -29,7 +29,8 @@
 
 #include <engine/Engine.h>
 
-#include "ParticleClusterComponent.h"
+#include "component/ParticleClusterComponent.h"
+#include "component/GlobalUpdaterComponent.h"
 
 namespace visimpl
 {
@@ -44,9 +45,15 @@ namespace visimpl
 
   class ParticleDomainManager
   {
+
+  public:
     using Cluster = neon::IdentifiableWrapper< ParticleClusterComponent >;
+    using GlobalUpdater = neon::IdentifiableWrapper< GlobalUpdaterComponent >;
+
+  private:
 
     neon::Room* _room;
+    GlobalUpdater _globalUpdater;
 
     VisualMode _mode;
 
@@ -68,7 +75,8 @@ namespace visimpl
     ParticleDomainManager(
       neon::Room* room ,
       std::shared_ptr< neon::FrameBuffer > blendFrameBuffer ,
-      std::shared_ptr< neon::FrameBuffer > swapFrameBuffer );
+      std::shared_ptr< neon::FrameBuffer > swapFrameBuffer ,
+      GlobalUpdater globalUpdater );
 
     [[nodiscard]] neon::Room* getRoom( ) const;
 
@@ -76,20 +84,36 @@ namespace visimpl
 
     void setMode( VisualMode mode );
 
+    const Cluster& getSelectionCluster( ) const;
+
     void setSelection( const TGIDSet& gids ,
                        const tGidPosMap& positions );
 
     void setSelection( const GIDUSet& gids ,
                        const tGidPosMap& positions );
 
-    void createGroup( const GIDUSet& gids ,
-                      const tGidPosMap& positions ,
-                      const std::string& name );
+    size_t getAmountOfGroups( );
 
-    void createGroupFromSelection( const tGidPosMap& positions ,
-                                   const std::string& name );
+    const std::map< std::string , Cluster >& getGroups( ) const;
+
+    Cluster getGroup( std::string name ) const;
+
+    Cluster createGroup( const GIDUSet& gids ,
+                         const tGidPosMap& positions ,
+                         const std::string& name );
+
+    Cluster createGroupFromSelection( const tGidPosMap& positions ,
+                                      const std::string& name );
 
     void removeGroup( const std::string& name );
+
+    const std::map< std::string , Cluster >& getAttributeClusters( ) const;
+
+    void selectAttribute(
+      const std::vector< QColor >& colors ,
+      const tGidPosMap& positions ,
+      tNeuronAttributes attribute );
+
 
     bool isAccumulativeModeEnabled( ) const;
 
@@ -98,6 +122,18 @@ namespace visimpl
     bool isSolidModeEnabled( ) const;
 
     void enableSolidMode( bool enabled );
+
+    const tBoundingBox& getBoundingBox( ) const;
+
+    float getTime( ) const;
+
+    void setTime( float time );
+
+    void addTime( float time , float endTime );
+
+    float getDecay( ) const;
+
+    void setDecay( float decay );
 
 #ifdef SIMIL_USE_BRION
 
@@ -122,7 +158,6 @@ namespace visimpl
 
     void processAttributeSpikes(
       const simil::SpikesCRange& spikes , bool killParticles );
-
 
   };
 

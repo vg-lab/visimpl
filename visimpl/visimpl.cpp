@@ -50,7 +50,7 @@
 #define GL_MINIMUM_REQUIRED_MINOR 0
 
 constexpr float TEST_TIME = 2.f;
-constexpr int TEST_PARTICLES_NUM = 50; // num particles == TESTPARTICLES^3
+constexpr int TEST_PARTICLES_NUM = 300; // num particles == TESTPARTICLES^3
 
 struct dotSeparator: std::numpunct<char>
 {
@@ -321,8 +321,6 @@ int main( int argc, char** argv )
   ignore(zNull);
 #endif
 
-  mainWindow.init( zeqUri );
-
   if ( initWindowSize )
     mainWindow.resize( initWindowWidth, initWindowHeight );
 
@@ -332,6 +330,8 @@ int main( int argc, char** argv )
     mainWindow.showFullScreen( );
   else
     mainWindow.showNormal( );
+
+  mainWindow.init( zeqUri );
 
   if( !scaleFactor.empty( ))
   {

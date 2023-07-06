@@ -220,8 +220,8 @@ namespace visimpl
     window->setInitializationFunction(
       [ this ]( auto* )
       {
-        _room = initVisimplRender( _neonApplication.get( )); }
-    );
+        _room = initVisimplRender( _neonApplication.get( ) , _openGLWidget );
+      } );
     _vulkanWidget = QWidget::createWindowContainer( window.get( ));
 
     this->setCentralWidget( _vulkanWidget );
@@ -229,6 +229,8 @@ namespace visimpl
     _neonApplication = std::make_unique< neon::Application >(
       std::move( window ));
     _neonApplication->init( );
+
+    QApplication::processEvents( );
 
 #ifdef VISIMPL_USE_ZEROEQ
 
@@ -271,9 +273,9 @@ namespace visimpl
              _openGLWidget , SLOT( changeClearColor( void )));
 
     connect( _openGLWidget , SIGNAL( planesColorChanged(
-                                       const QColor & )) ,
-             this , SLOT( changePlanesColor(
-                            const QColor & )));
+    const QColor & )) ,
+    this , SLOT( changePlanesColor(
+    const QColor & )));
 
     connect( _ui->actionShowFPSOnIdleUpdate , SIGNAL( triggered( void )) ,
              _openGLWidget , SLOT( toggleShowFPS( void )));
@@ -933,8 +935,8 @@ namespace visimpl
              _stackViz , SLOT( updateHistograms( )));
 
     connect( _stackViz , SIGNAL( changedBins(
-                                   const unsigned int)) ,
-             _summary , SLOT( bins( unsigned int )));
+    const unsigned int)) ,
+    _summary , SLOT( bins( unsigned int )));
 
     connect( _ui->actionStackVizShowDataManager , SIGNAL( triggered( bool )) ,
              _stackViz , SLOT( showDisplayManagerWidget( )));
@@ -1704,7 +1706,7 @@ namespace visimpl
       delete item->widget( );
     }
 
-    const auto stats = _domainManager->getAttributeClusters( );
+    auto& stats = _domainManager->getAttributeClusters( );
 
     for ( const auto& group: stats )
     {
@@ -1721,17 +1723,19 @@ namespace visimpl
     _attribGroupsVisButtons.clear( );
 
     unsigned int currentIndex = 0;
-    for ( const auto& entry: stats )
+    for ( const auto& [name , group]: stats )
     {
-      auto& group = entry.second;
+
+      auto c = group->getGradient( ).at( 0 ).second;
+      QColor qC;
+      qC.fromRgbF( c.r , c.g , c.b , c.a );
 
       QFrame* frame = new QFrame( );
-      frame->setStyleSheet( "background-color: " +
-                            group->colorMapping( ).at( 0 ).second.name( ));
+      frame->setStyleSheet( "background-color: " + qC.name( ));
       frame->setMinimumSize( 20 , 20 );
       frame->setMaximumSize( 20 , 20 );
 
-      QCheckBox* buttonVisibility = new QCheckBox( group->name( ).c_str( ));
+      QCheckBox* buttonVisibility = new QCheckBox( name.c_str( ));
       buttonVisibility->setChecked( true );
 
       _attribGroupsVisButtons.push_back( buttonVisibility );
@@ -1739,7 +1743,7 @@ namespace visimpl
       connect( buttonVisibility , &QCheckBox::clicked ,
                [ group ]( bool active )
                {
-                 group->active( active );
+                 group->setActive( active );
                } );
 
       _layoutAttribGroups->addWidget( frame , currentIndex , 0 , 1 , 1 );
@@ -1898,10 +1902,11 @@ namespace visimpl
   void MainWindow::_updateSelectionGUI( void )
   {
     auto selection = _domainManager->getSelectionCluster( );
+    auto size = selection->getNeuronIds( ).size( );
 
-    _buttonAddGroup->setEnabled( selection->size( ) != 0 );
-    _buttonClearSelection->setEnabled( selection->size( ) != 0 );
-    _selectionSizeLabel->setText( QString::number( selection->size( )));
+    _buttonAddGroup->setEnabled( size != 0 );
+    _buttonClearSelection->setEnabled( size != 0 );
+    _selectionSizeLabel->setText( QString::number( size ));
     _selectionSizeLabel->update( );
   }
 
@@ -2001,17 +2006,25 @@ namespace visimpl
 
 #endif
 
-  void MainWindow::addGroupControls( std::shared_ptr< VisualGroup > group ,
-                                     unsigned int currentIndex ,
-                                     unsigned int size ,
-                                     QColor groupColor )
+  void MainWindow::addGroupControls(
+    const std::string& groupName ,
+    neon::IdentifiableWrapper <ParticleClusterComponent> group ,
+    unsigned int currentIndex ,
+    unsigned int size ,
+    QColor groupColor )
   {
     QWidget* container = new QWidget( );
     auto itemLayout = new QHBoxLayout( container );
     container->setLayout( itemLayout );
     container->setProperty( GROUP_NAME_ ,
-                            QString::fromStdString( group->name( )));
+                            QString::fromStdString( groupName ));
 
+    auto toGLM = [ ]( const QColor& c )
+    {
+      return glm::vec4( c.redF( ) , c.greenF( ) , c.blueF( ) , c.alphaF( ));
+    };
+
+    TTransferFunction gradient;
     if ( groupColor == QColor{ 0 , 0 , 0 } )
     {
       const auto colors = _openGLWidget->colorPalette( ).colors( );
@@ -2019,37 +2032,36 @@ namespace visimpl
       const auto color = colors[ paletteIdx ].toRgb( );
       const auto variations = generateColorPair( color );
 
-      TTransferFunction colorVariation;
-      colorVariation.push_back( std::make_pair( 0.0f , variations.first ));
-      colorVariation.push_back( std::make_pair( 1.0f , variations.second ));
-      group->colorMapping( colorVariation );
+      gradient.push_back( std::make_pair( 0.0f , variations.first ));
+      gradient.push_back( std::make_pair( 1.0f , variations.second ));
+      group->setGradient( {{ 0.0f , toGLM( variations.first ) } ,
+                           { 0.0f , toGLM( variations.second ) }} );
     }
     else
     {
       const auto variations = generateColorPair( groupColor );
 
-      TTransferFunction colorVariation;
-      colorVariation.push_back( std::make_pair( 0.0f , variations.first ));
-      colorVariation.push_back( std::make_pair( 1.0f , variations.second ));
-      group->colorMapping( colorVariation );
+      gradient.push_back( std::make_pair( 0.0f , variations.first ));
+      gradient.push_back( std::make_pair( 1.0f , variations.second ));
+      group->setGradient( {{ 0.0f , toGLM( variations.first ) } ,
+                           { 0.0f , toGLM( variations.second ) }} );
     }
 
     auto tfWidget = new TransferFunctionWidget( container );
-    tfWidget->setColorPoints( group->colorMapping( ));
-    tfWidget->setSizeFunction( group->sizeFunction( ));
+    tfWidget->setColorPoints( gradient );
+    tfWidget->setSizeFunction( group->getParticleSize( ));
     tfWidget->setDialogIcon( QIcon( ":/visimpl.png" ));
     tfWidget->setProperty( GROUP_NAME_ ,
-                           QString::fromStdString( group->name( )));
+                           QString::fromStdString( groupName ));
 
     itemLayout->addWidget( tfWidget );
 
     const auto presetName = QString( "Group selection %1" ).arg( currentIndex );
     QGradientStops stops;
 
-    const auto mapping = group->colorMapping( );
     auto addColorMapping = [ &stops ]( const visimpl::TTFColor& c )
     { stops << qMakePair( c.first , c.second ); };
-    std::for_each( mapping.cbegin( ) , mapping.cend( ) , addColorMapping );
+    std::for_each( gradient.cbegin( ) , gradient.cend( ) , addColorMapping );
 
     tfWidget->addPreset( TransferFunctionWidget::Preset( presetName , stops ));
 
@@ -2061,25 +2073,25 @@ namespace visimpl
              this , SLOT( onGroupPreview( )));
 
     QCheckBox* visibilityCheckbox = new QCheckBox( "active" );
-    visibilityCheckbox->setChecked( group->active( ));
+    visibilityCheckbox->setChecked( group->isActive( ));
 
     connect( visibilityCheckbox , SIGNAL( clicked( )) , this ,
              SLOT( checkGroupsVisibility( )));
 
     QString numberText = QString( "# " ).append( QString::number( size ));
 
-    auto nameButton = new QPushButton( group->name( ).c_str( ));
+    auto nameButton = new QPushButton( groupName.c_str( ));
     nameButton->setFlat( true );
     nameButton->setObjectName( "nameButton" );
     nameButton->setProperty( GROUP_NAME_ ,
-                             QString::fromStdString( group->name( )));
+                             QString::fromStdString( groupName ));
 
     connect( nameButton , SIGNAL( clicked( )) , this ,
              SLOT( onGroupNameClicked( )));
 
     auto deleteButton = new QPushButton( QIcon( ":/icons/close.svg" ) , "" );
     deleteButton->setProperty( GROUP_NAME_ ,
-                               QString::fromStdString( group->name( )));
+                               QString::fromStdString( groupName ));
 
     connect( deleteButton , SIGNAL( clicked( )) , this ,
              SLOT( onGroupDeleteClicked( )));
@@ -2167,7 +2179,8 @@ namespace visimpl
       QColor groupColor = QColor::fromRgbF( color.x( ) , color.y( ) ,
                                             color.z( ));
 
-      addGroupControls( group , _domainManager->getGroupAmount( ) - 1 ,
+      addGroupControls( groupName , group ,
+                        _domainManager->getAmountOfGroups( ) - 1 ,
                         filteredGIDs.size( ) , groupColor );
 
       visimpl::Selection selection;
@@ -2185,9 +2198,9 @@ namespace visimpl
     _buttonClearGroups->setEnabled( !groups.empty( ));
   }
 
-  void MainWindow::addGroupFromSelection( void )
+  void MainWindow::addGroupFromSelection( )
   {
-    const unsigned int currentIndex = _domainManager->getGroupAmount( );
+    size_t currentIndex = _domainManager->getAmountOfGroups( );
 
     QString groupName = QString( "Group " + QString::number( currentIndex ));
     if ( !_autoNameGroups )
@@ -2202,19 +2215,21 @@ namespace visimpl
     }
 
     _openGLWidget->makeCurrent( );
-    const auto group = _domainManager->createGroupFromSelection(
+    auto group = _domainManager->createGroupFromSelection(
       _openGLWidget->getGidPositions( ) ,
       groupName.toStdString( ));
 
-    addGroupControls( group ,
-                      _domainManager->getGroupAmount( ) - 1 ,
-                      _domainManager->getSelectionCluster( )->size( ));
+    addGroupControls(
+      groupName.toStdString( ) ,
+      group ,
+      _domainManager->getAmountOfGroups( ) - 1 ,
+      _domainManager->getSelectionCluster( )->getNeuronIds( ).size( ));
 
     _openGLWidget->update( );
 
     visimpl::Selection selection;
 
-    for ( const auto& item: group->getGids( ))
+    for ( const auto& item: group->getNeuronIds( ))
       selection.gids.insert( item );
 
     selection.name = groupName.toStdString( );
@@ -2233,10 +2248,10 @@ namespace visimpl
         .toString( ).toStdString( );
       auto group = _openGLWidget->domainManager( )->getGroup( name );
 
-      if ( checkBox->isChecked( ) != group->active( ))
+      if ( checkBox->isChecked( ) != group->isActive( ))
       {
         const auto state = checkBox->isChecked( );
-        group->active( state );
+        group->setActive( state );
         _stackViz->setHistogramVisible( counter , state );
       }
 
@@ -2487,9 +2502,16 @@ namespace visimpl
   MainWindow::updateGroup( std::string name , const TTransferFunction& t ,
                            const TSizeFunction& s )
   {
+    TColorVec vec;
+    for ( const auto& [time , c]: t )
+    {
+      vec.emplace_back( time , glm::vec4( c.redF( ) , c.greenF( ) , c.blueF( ) ,
+                                          c.alphaF( )));
+    }
+
     const auto& groups = _domainManager->getGroups( );
-    groups.at( name )->colorMapping( t );
-    groups.at( name )->sizeFunction( s );
+    groups.at( name )->setGradient( vec );
+    groups.at( name )->setParticleSize( s );
   }
 
   void MainWindow::loadData( const simil::TDataType type ,
@@ -2693,7 +2715,7 @@ namespace visimpl
     {
       bool ok = false;
       auto groupName = button->property( GROUP_NAME_ ).toString( );
-      auto group = _domainManager->getGroup( groupName.toStdString( ));
+      //auto group = _domainManager->getGroup( groupName.toStdString( ));
 
       groupName = QInputDialog::getText( this , tr( "Group Name" ) ,
                                          tr(
@@ -2701,7 +2723,7 @@ namespace visimpl
                                          QLineEdit::Normal , groupName , &ok );
 
       if ( !ok ) return;
-      group->name( groupName.toStdString( ));
+      //TODO CHANGE GROUP NAME group->name( groupName.toStdString( ));
       button->setText( groupName );
 
       _stackViz->changeHistogramName( 0 , groupName );
@@ -2712,7 +2734,7 @@ namespace visimpl
   {
     const auto title = tr( "Load Groups" );
 
-    if ( _domainManager->getGroupAmount( ) > 0 )
+    if ( _domainManager->getAmountOfGroups( ) > 0 )
     {
       const auto message = tr( "Loading groups from disk will erase the "
                                "current groups. Do you want to continue?" );
@@ -2819,7 +2841,7 @@ namespace visimpl
     clearGroups( );
     const auto jsonGroups = jsonObj.value( "groups" ).toArray( );
 
-    std::vector< VisualGroup* > groupsList;
+    std::vector < VisualGroup * > groupsList;
     const auto createGroup = [ this ]( const QJsonValue& v )
     {
       const auto o = v.toObject( );
@@ -2849,8 +2871,8 @@ namespace visimpl
         gids ,
         _openGLWidget->getGidPositions( ) ,
         name.toStdString( ));
-      auto idx = _domainManager->getGroupAmount( ) - 1;
-      addGroupControls( group , idx , gids.size( ));
+      auto idx = _domainManager->getAmountOfGroups( ) - 1;
+      addGroupControls( name.toStdString( ) , group , idx , gids.size( ));
       const auto active = o.value( "active" ).toBool( true );
       auto checkbox = std::get< gr_checkbox >( _groupsVisButtons.at( idx ));
       checkbox->setChecked( active );
@@ -2861,7 +2883,7 @@ namespace visimpl
 
       _stackViz->addSelection( selection );
 
-      group->active( active );
+      group->setActive( active );
 
       const auto functionPairs = o.value( "function" ).toString( ).split( ";" );
       TTransferFunction function;
@@ -2906,7 +2928,7 @@ namespace visimpl
     _groupLayout->update( );
     checkGroupsVisibility( );
 
-    bool notEmpty = _domainManager->getGroupAmount( ) > 0;
+    bool notEmpty = _domainManager->getAmountOfGroups( ) > 0;
     _buttonClearGroups->setEnabled( notEmpty );
     _buttonSaveGroups->setEnabled( notEmpty );
 
@@ -2959,24 +2981,29 @@ namespace visimpl
 
     QJsonArray groupsObjs;
 
-    auto insertGroup = [ &groupsObjs ]( std::shared_ptr< VisualGroup > g )
+    auto insertGroup = [ &groupsObjs ](
+      const std::string& name ,
+      neon::IdentifiableWrapper <ParticleClusterComponent> g )
     {
       QJsonObject groupObj;
-      groupObj.insert( "name" , QString::fromStdString( g->name( )));
-      groupObj.insert( "active" , g->active( ));
+      groupObj.insert( "name" , QString::fromStdString( name ));
+      groupObj.insert( "active" , g->isActive( ));
 
       QStringList tfList;
-      const auto tf = g->colorMapping( );
-      auto addColors = [ &tfList ]( const TTFColor& c )
+      const auto tf = g->getGradient( );
+      auto addColors = [ &tfList ]( const std::pair< float , glm::vec4 >& pair )
       {
-        tfList << QString( "%1,%2" ).arg( c.first ).arg(
-          c.second.name( QColor::HexArgb ));
+        glm::vec4 c = pair.second;
+        QColor qC;
+        qC.fromRgbF( c.r , c.g , c.b , c.a );
+        tfList << QString( "%1,%2" ).arg( pair.first ).arg(
+          qC.name( QColor::HexArgb ));
       };
       std::for_each( tf.cbegin( ) , tf.cend( ) , addColors );
       groupObj.insert( "function" , tfList.join( ";" ));
 
       QStringList sizesList;
-      const auto sizes = g->sizeFunction( );
+      const auto sizes = g->getParticleSize( );
       auto addSizes = [ &sizesList ]( const TSize& s )
       {
         sizesList << QString( "%1,%2" ).arg( s.first ).arg( s.second );
@@ -2984,7 +3011,7 @@ namespace visimpl
       std::for_each( sizes.cbegin( ) , sizes.cend( ) , addSizes );
       groupObj.insert( "sizes" , sizesList.join( ";" ));
 
-      const auto& gids = g->getGids( );
+      const auto& gids = g->getNeuronIds( );
       std::vector< unsigned int > gidsVec;
       std::for_each( gids.cbegin( ) , gids.cend( ) ,
                      [ &gidsVec ]( unsigned int v )
@@ -3024,7 +3051,7 @@ namespace visimpl
       groupsObjs << groupObj;
     };
     for ( const auto& item: groups )
-      insertGroup( item.second );
+      insertGroup( item.first , item.second );
 
     obj.insert( "groups" , groupsObjs );
 

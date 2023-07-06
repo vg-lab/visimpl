@@ -23,7 +23,6 @@
 // ViSimpl
 #include "OpenGLWidget.h"
 #include "MainWindow.h"
-#include "DomainManager.h"
 
 // Qt
 #include <QWidget>
@@ -55,7 +54,9 @@
 
 #endif
 
-#include "visimpl/particlelab/ParticleLabShaders.h"
+#include <visimpl/particlelab/ParticleLabShaders.h>
+#include <visimpl/neon/NeonUtils.h>
+
 #include "GlewInitializer.h"
 
 constexpr float ZOOM_FACTOR = 1.3f;
@@ -157,12 +158,13 @@ namespace visimpl
     , _showActiveEvents( true )
     , _subsetEvents( nullptr )
     , _deltaEvents( 0.125f )
-    , _domainManager( )
+    , _domainManager( nullptr )
     , _screenPlaneShader( nullptr )
     , _quadVAO( 0 )
     , _weightFrameBuffer( 0 )
     , _accumulationTexture( 0 )
     , _revealTexture( 0 )
+    , _playerController( )
   {
     _lastCameraPosition = glm::vec3( 0 , 0 , 0 );
 
@@ -389,7 +391,7 @@ namespace visimpl
 
     _player->Frame( );
 
-    _domainManager.processInput( _player->spikesNow( ) , false );
+    _domainManager->processInput( _player->spikesNow( ) , false );
   }
 
   void OpenGLWidget::_configurePreviousStep( void )
@@ -481,7 +483,7 @@ namespace visimpl
       {
         simil::SpikesCRange frameSpikes = std::make_pair( _sbsCurrentSpike ,
                                                           spikeIt );
-        _domainManager.processInput( frameSpikes , false );
+        _domainManager->processInput( frameSpikes , false );
       }
 
       _sbsCurrentTime = nextTime;
@@ -495,23 +497,23 @@ namespace visimpl
 
     const float endTime = _player->currentTime( );
     const float startTime = std::max( 0.0f ,
-                                      endTime - _domainManager.getDecay( ));
+                                      endTime - _domainManager->getDecay( ));
     if ( startTime < endTime )
     {
       const auto context = _player->spikesBetween( startTime , endTime );
 
-      _domainManager.setTime( endTime );
+      _domainManager->setTime( endTime );
       if ( context.first != context.second )
-        _domainManager.processInput( context , true );
+        _domainManager->processInput( context , true );
     }
   }
 
   void OpenGLWidget::changeShader( int shaderIndex )
   {
     if ( shaderIndex == 0 )
-      _domainManager.applyDefaultShader( );
+      _domainManager->enableSolidMode( false );
     else if ( shaderIndex == 1 )
-      _domainManager.applySolidShader( );
+      _domainManager->enableSolidMode( true );
   }
 
   void OpenGLWidget::createParticleSystem( )
@@ -520,7 +522,7 @@ namespace visimpl
     std::cout << "Loaded default shaders." << std::endl;
     _updateData( );
 
-    if ( !_particleSystemInitialized )
+    /*if ( !_particleSystemInitialized )
     {
       _shaderClippingPlanes = new reto::ShaderProgram( );
       _shaderClippingPlanes->loadVertexShaderFromText(
@@ -530,27 +532,27 @@ namespace visimpl
       _shaderClippingPlanes->compileAndLink( );
       _shaderClippingPlanes->autocatching( );
 
-      _domainManager.initRenderers(
-        _clippingPlaneLeft , _clippingPlaneRight , _camera );
-    }
+     // _domainManager->initRenderers(
+     //   _clippingPlaneLeft , _clippingPlaneRight , _camera );
+    }*/
 
     if ( _player )
     {
-      _domainManager.setSelection( _player->gids( ) , _gidPositions );
+      _domainManager->setSelection( _player->gids( ) , _gidPositions );
 
 #ifdef SIMIL_USE_BRION
 
-      _domainManager.initAttributeData( _player->gids( ) ,
-                                        _player
-                                        ? _player->data( )->blueConfig( )
-                                        : nullptr );
-      _domainManager.selectAttribute( _colorPalette.colors( ) , _gidPositions ,
-                                      tNeuronAttributes::T_TYPE_MORPHO );
+      _domainManager->initAttributeData( _player->gids( ) ,
+                                         _player
+                                         ? _player->data( )->blueConfig( )
+                                         : nullptr );
+      _domainManager->selectAttribute( _colorPalette.colors( ) , _gidPositions ,
+                                       tNeuronAttributes::T_TYPE_MORPHO );
 #endif
 
     }
 
-    _domainManager.setMode( VisualMode::Selection );
+    _domainManager->setMode( VisualMode::Selection );
 
     updateCameraBoundingBox( true );
 
@@ -570,7 +572,7 @@ namespace visimpl
       _lastCameraPosition = cameraPosition;
     }
 
-    _domainManager.draw( );
+    //_domainManager->draw( );
   }
 
   void OpenGLWidget::_paintPlanes( void )
@@ -665,7 +667,7 @@ namespace visimpl
 
       glViewport( 0 , 0 , width( ) , height( ));
 
-      if ( _domainManager.isAccumulativeModeEnabled( ))
+      if ( _domainManager->isAccumulativeModeEnabled( ))
       {
         _gl.glBindFramebuffer( GL_FRAMEBUFFER , defaultFramebufferObject( ));
         _gl.glClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
@@ -764,7 +766,7 @@ namespace visimpl
     }
 
     if ( _idleUpdate && _player )
-     update( );
+      update( );
   }
 
   void
@@ -792,7 +794,7 @@ namespace visimpl
   void OpenGLWidget::selectAttrib( int newAttrib )
   {
     if (( newAttrib < 0 || newAttrib >= static_cast<int>(T_TYPE_UNDEFINED) ||
-          _domainManager.getMode( ) != VisualMode::Attribute ))
+          _domainManager->getMode( ) != VisualMode::Attribute ))
       return;
 
     _newAttrib = static_cast<tNeuronAttributes>(newAttrib);
@@ -801,15 +803,15 @@ namespace visimpl
 
   void OpenGLWidget::_modeChange( void )
   {
-    _domainManager.setMode( _newMode );
+    _domainManager->setMode( _newMode );
 
-    if ( _domainManager.getMode( ) == VisualMode::Attribute )
+    if ( _domainManager->getMode( ) == VisualMode::Attribute )
       emit attributeStatsComputed( );
   }
 
   void OpenGLWidget::_attributeChange( void )
   {
-    _domainManager.selectAttribute(
+    _domainManager->selectAttribute(
       _colorPalette.colors( ) , _gidPositions , _newAttrib );
 
     _currentAttrib = _newAttrib;
@@ -895,7 +897,7 @@ namespace visimpl
   {
     _flagNewData = false;
     if ( !_updateData( )) return;
-    _domainManager.setSelection( _player->gids( ) , _gidPositions );
+    _domainManager->setSelection( _player->gids( ) , _gidPositions );
   }
 
   void OpenGLWidget::setMode( int mode )
@@ -909,7 +911,7 @@ namespace visimpl
 
   void OpenGLWidget::showInactive( bool /*state*/ )
   {
-    // TODO _domainManager.showInactive( state );
+    // TODO _domainManager->showInactive( state );
   }
 
   void OpenGLWidget::clearSelection( void )
@@ -922,7 +924,7 @@ namespace visimpl
   {
     if ( _homePosition.isEmpty( ))
     {
-      _focusOn( _domainManager.getBoundingBox() );
+      _focusOn( _domainManager->getBoundingBox( ));
       _homePosition = cameraPosition( ).toString( );
     }
 
@@ -933,7 +935,7 @@ namespace visimpl
   {
     if ( _gidPositions.empty( )) return;
 
-    const auto boundingBox = _domainManager.getBoundingBox( );
+    const auto boundingBox = _domainManager->getBoundingBox( );
 
     const glm::vec3 MAX{ std::numeric_limits< float >::max( ) ,
                          std::numeric_limits< float >::max( ) ,
@@ -983,13 +985,13 @@ namespace visimpl
 
     _scaleFactorExternal = true;
 
-    _homePosition.clear(); // reset home position to force re-computation.
+    _homePosition.clear( ); // reset home position to force re-computation.
 
     if ( update && _player )
     {
       _updateData( true );
-      _domainManager.setSelection( _player->gids( ) , _gidPositions );
-      _focusOn( _domainManager.getBoundingBox( ));
+      _domainManager->setSelection( _player->gids( ) , _gidPositions );
+      _focusOn( _domainManager->getBoundingBox( ));
     }
   }
 
@@ -1002,8 +1004,8 @@ namespace visimpl
   {
     if ( _player && ( _player->isPlaying( ) || _firstFrame ))
     {
-      _domainManager.setTime(_player->currentTime());
-      //_domainManager.addTime( renderDelta , _player->endTime( ));
+      _domainManager->setTime( _player->currentTime( ));
+      //_domainManager->addTime( renderDelta , _player->endTime( ));
       _firstFrame = false;
     }
   }
@@ -1084,15 +1086,15 @@ namespace visimpl
 
     _planeRotation = Eigen::Matrix4f::Identity( );
 
-    _planeLeft.init( _camera->camera( ));
-    _planeRight.init( _camera->camera( ));
+    //_planeLeft.init( _camera->camera( ));
+    //_planeRight.init( _camera->camera( ));
 
-    _genPlanesFromBoundingBox( );
+    //_genPlanesFromBoundingBox( );
   }
 
   void OpenGLWidget::_genPlanesFromBoundingBox( void )
   {
-    auto currentBoundingBox = _domainManager.getBoundingBox( );
+    auto currentBoundingBox = _domainManager->getBoundingBox( );
 
     _planesCenter =
       glmToEigen( currentBoundingBox.first + currentBoundingBox.second ) * 0.5f;
@@ -1191,7 +1193,7 @@ namespace visimpl
   void OpenGLWidget::clippingPlanes( bool active )
   {
     _clipping = active;
-    _domainManager.enableClipping( active );
+    // TODO _domainManager->enableClipping( active );
     if ( _clipping ) _updatePlanes( );
   }
 
@@ -1462,6 +1464,11 @@ namespace visimpl
     _deltaTime = DEFAULT_DELTA_TIME;
     _player = p;
 
+    if ( _playerController )
+    {
+      _playerController->init( _player , _domainManager.get( ));
+    }
+
     InitialConfig config;
     switch ( type )
     {
@@ -1493,7 +1500,7 @@ namespace visimpl
               << std::endl;
 
     createParticleSystem( );
-    _initRenderToTexture( );
+    //_initRenderToTexture( );
 
     simulationDeltaTime( std::get< T_DELTATIME >( config ));
     simulationStepsPerSecond( std::get< T_STEPS_PER_SEC >( config ));
@@ -1650,9 +1657,9 @@ namespace visimpl
     }
   }
 
-  DomainManager* OpenGLWidget::domainManager( void )
+  ParticleDomainManager* OpenGLWidget::domainManager( void )
   {
-    return &_domainManager;
+    return _domainManager.get( );
   }
 
   void OpenGLWidget::subsetEventsManager( simil::SubsetEventManager* manager )
@@ -1745,103 +1752,53 @@ namespace visimpl
 
   void OpenGLWidget::Play( void )
   {
-    if ( _player )
-    {
-      _player->Play( );
-    }
+    _playerController->setPlaying( true );
   }
 
   void OpenGLWidget::Pause( void )
   {
-    if ( _player )
-    {
-      _player->Pause( );
-    }
+    _playerController->setPlaying( false );
   }
 
   void OpenGLWidget::PlayPause( void )
   {
-
-    if ( _player )
-    {
-      if ( !_player->isPlaying( ))
-        _player->Play( );
-      else
-        _player->Pause( );
-    }
+    _playerController->setPlaying( !_playerController->isPlaying( ));
   }
 
   void OpenGLWidget::Stop( void )
   {
-    if ( _player )
-    {
-      _player->Stop( );
-      _domainManager.setTime( 0.0f );
-      _firstFrame = true;
-    }
+    _playerController->stop( );
   }
 
   void OpenGLWidget::Repeat( bool repeat )
   {
-    if ( _player )
-    {
-      _player->loop( repeat );
-    }
+    _playerController->loop( repeat );
   }
 
   void OpenGLWidget::PlayAt( float timePos )
   {
-    if ( _player )
-    {
-      _backtrace = true;
-      std::cout << "Play at " << timePos << std::endl;
-      _player->PlayAtTime( timePos );
-      _domainManager.setTime( timePos );
-
-    }
+    _playerController->playAt( timePos );
   }
 
   void OpenGLWidget::Restart( void )
   {
-    if ( _player )
-    {
-      const bool playing = _player->isPlaying( );
-      _player->Stop( );
-      if ( playing )
-        _player->Play( );
-
-      _firstFrame = true;
-    }
+    _playerController->restart( );
   }
 
   void OpenGLWidget::PreviousStep( void )
   {
-    if ( _playbackMode != TPlaybackMode::STEP_BY_STEP )
-    {
-      _playbackMode = TPlaybackMode::STEP_BY_STEP;
-      _sbsFirstStep = true;
-    }
-
-    _sbsPrevStep = true;
-    _sbsNextStep = false;
+    _playerController->previousStep( );
   }
 
   void OpenGLWidget::NextStep( void )
   {
-    if ( _playbackMode != TPlaybackMode::STEP_BY_STEP )
-    {
-      _playbackMode = TPlaybackMode::STEP_BY_STEP;
-      _sbsFirstStep = true;
-    }
-
-    _sbsPrevStep = false;
-    _sbsNextStep = true;
+    _playerController->nextStep( );
   }
 
   void OpenGLWidget::SetAlphaBlendingAccumulative( bool accumulative )
   {
     _alphaBlendingAccumulative = accumulative;
-    _domainManager.enableAccumulativeMode( accumulative );
+    _domainManager->enableAccumulativeMode( accumulative );
   }
 
   void
@@ -1859,14 +1816,14 @@ namespace visimpl
       gcolors.emplace_back( c.first , gColor );
     }
 
-    _domainManager.getSelectionModel( )->setGradient( gcolors );
+    _domainManager->getSelectionCluster( )->setGradient( gcolors );
   }
 
   TTransferFunction OpenGLWidget::getSimulationColorMapping( void )
   {
     TTransferFunction result;
 
-    const auto model = _domainManager.getSelectionModel( );
+    const auto model = _domainManager->getSelectionCluster( );
     const auto colors = model->getGradient( );
 
     for ( const auto& item: colors )
@@ -1882,12 +1839,12 @@ namespace visimpl
 
   void OpenGLWidget::changeSimulationSizeFunction( const TSizeFunction& sizes )
   {
-    _domainManager.getSelectionModel( )->setParticleSize( sizes );
+    _domainManager->getSelectionCluster( )->setParticleSize( sizes );
   }
 
   TSizeFunction OpenGLWidget::getSimulationSizeFunction( void )
   {
-    return _domainManager.getSelectionModel( )->getParticleSize( );
+    return _domainManager->getSelectionCluster( )->getParticleSize( );
   }
 
   void OpenGLWidget::simulationDeltaTime( float value )
@@ -1913,6 +1870,7 @@ namespace visimpl
     _simPeriod = 1.0f / ( _timeStepsPerSecond );
     _simPeriodMicroseconds = _simPeriod * 1000000;
     _simTimePerSecond = ( _simDeltaTime * _timeStepsPerSecond );
+    _playerController->setUpdateDelay( _simPeriod );
   }
 
   float OpenGLWidget::simulationStepsPerSecond( void )
@@ -1933,12 +1891,12 @@ namespace visimpl
 
   void OpenGLWidget::changeSimulationDecayValue( float value )
   {
-    _domainManager.setDecay( value );
+    _domainManager->setDecay( value );
   }
 
   float OpenGLWidget::getSimulationDecayValue( void )
   {
-    return _domainManager.getDecay( );
+    return _domainManager->getDecay( );
   }
 
   CameraPosition OpenGLWidget::cameraPosition( ) const
@@ -1971,6 +1929,22 @@ namespace visimpl
   const tGidPosMap& OpenGLWidget::getGidPositions( ) const
   {
     return _gidPositions;
+  }
+
+  void OpenGLWidget::initNeonData(
+    neon::Room* room ,
+    std::shared_ptr< neon::FrameBuffer > blend ,
+    std::shared_ptr< neon::FrameBuffer > swap ,
+    NeonGameObjects& gameObjects )
+  {
+    _domainManager = std::make_unique< ParticleDomainManager >(
+      room ,
+      std::move( blend ) ,
+      std::move( swap ) ,
+      gameObjects.globalUpdater );
+
+    _playerController = gameObjects.player;
+    _playerController->init( _player , _domainManager.get( ));
   }
 
 } // namespace visimpl

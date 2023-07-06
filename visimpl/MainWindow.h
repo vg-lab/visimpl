@@ -79,6 +79,8 @@ namespace visimpl
 {
   class StackViz;
 
+  class ParticleDomainManager;
+
   enum TSelectionSource
   {
     SRC_EXTERNAL = 0 ,
@@ -227,10 +229,12 @@ namespace visimpl
 
     void importVisualGroups( void );
 
-    void addGroupControls( std::shared_ptr< VisualGroup > group ,
-                           unsigned int index ,
-                           unsigned int size ,
-                           QColor groupColor = QColor{ 0 , 0 , 0 } );
+    void addGroupControls(
+      const std::string& groupName,
+      neon::IdentifiableWrapper< ParticleClusterComponent > group ,
+      unsigned int index ,
+      unsigned int size ,
+      QColor groupColor = QColor{ 0 , 0 , 0 } );
 
     void clearGroups( void );
 
@@ -411,7 +415,7 @@ namespace visimpl
 
     OpenGLWidget* _openGLWidget;
     QWidget* _vulkanWidget;
-    DomainManager* _domainManager;
+    ParticleDomainManager* _domainManager;
     simil::SubsetEventManager* _subsetEvents;
     visimpl::Summary* _summary;
 

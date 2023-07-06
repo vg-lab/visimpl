@@ -37,7 +37,16 @@ namespace visimpl
     , _neuronInstances( )
     , _boundingBox( )
     , _active( true )
+    , _clusterData( )
+    , _gradient( )
+    , _sizes( )
   {
+    _gradient.emplace_back( 0.0f , glm::vec4( 1.0f , 0.0f , 0.0f , 1.0f ));
+    _gradient.emplace_back( 1.0f , glm::vec4( 0.4f , 0.0f , 0.0f , 1.0f ));
+    _sizes.emplace_back( 0.0f , 50.0f );
+    _sizes.emplace_back( 1.0f , 15.0f );
+    setGradient( _gradient );
+    setParticleSize( _sizes );
   }
 
   ParticleClusterComponent::~ParticleClusterComponent( )
@@ -169,6 +178,7 @@ namespace visimpl
         if ( instance == _neuronInstances.end( )) continue;
         auto data = *_model->fetchData< ParticleInstanceData >(
           *instance->second );
+
         data.timestamp = time;
         _model->uploadData( *instance->second , data );
       }
@@ -212,5 +222,59 @@ namespace visimpl
     if ( id == _neuronInstances.end( )) return { };
     return *id->second;
   }
+
+  void ParticleClusterComponent::setGradient( const TColorVec& gradient )
+  {
+    _gradient = gradient;
+    if ( gradient.empty( ))
+    {
+      std::cerr << "Warning: empty gradient given at " << __FILE__ << std::endl;
+      return;
+    }
+
+    float maxTime = gradient.back( ).first;
+    for ( size_t i = 0; i < ParticleClusterData::GRADIENT_SIZE; ++i )
+    {
+      auto f = static_cast<float>(i);
+      float time = f * maxTime / ( ParticleClusterData::GRADIENT_SIZE - 1.0f );
+      _clusterData.gradient[ i ] = getGradientPoint( gradient , time );
+    }
+
+    _clusterData.gradientDuration = maxTime;
+
+    _model->getUniformBuffer( )->uploadData( 0 , _clusterData );
+  }
+
+  void ParticleClusterComponent::setParticleSize( const TSizeFunction& size )
+  {
+    _sizes = size;
+    if ( size.empty( ))
+    {
+      std::cerr << "Warning: empty size given at " << __FILE__ << std::endl;
+      return;
+    }
+
+    float maxTime = size.back( ).first;
+    for ( size_t i = 0; i < ParticleClusterData::GRADIENT_SIZE; ++i )
+    {
+      auto f = static_cast<float>(i);
+      float time = f * maxTime / ( ParticleClusterData::GRADIENT_SIZE - 1.0f );
+      _clusterData.sizes[ i ] = getGradientPoint( size , time );
+    }
+
+    _clusterData.sizeDuration = maxTime;
+    _model->getUniformBuffer( )->uploadData( 0 , _clusterData );
+  }
+
+  const TColorVec& ParticleClusterComponent::getGradient( ) const
+  {
+    return _gradient;
+  }
+
+  const TSizeFunction& ParticleClusterComponent::getParticleSize( ) const
+  {
+    return _sizes;
+  }
+
 
 }

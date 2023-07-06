@@ -1,0 +1,136 @@
+//
+// Copyright (c) 2015-2023 VG-Lab/URJC.
+//
+// Authors: Gael Rial Costas <gael.rial.costas@urjc.es>
+//
+// This file is part of ViSimpl <https://github.com/vg-lab/visimpl>
+//
+// This library is free software; you can redistribute it and/or modify it under
+// the terms of the GNU Lesser General Public License version 3.0 as published
+// by the Free Software Foundation.
+//
+// This library is distributed in the hope that it will be useful, but WITHOUT
+// ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+// FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public License for more
+// details.
+//
+// You should have received a copy of the GNU Lesser General Public License
+// along with this library; if not, write to the Free Software Foundation, Inc.,
+// 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+
+//
+// Created by gaelr on 5/07/23.
+//
+
+#include "CameraControllerComponent.h"
+
+namespace visimpl
+{
+
+  void CameraControllerComponent::refreshCamera( )
+  {
+    auto& camera = getGameObject( )->getRoom( )->getCamera( );
+    camera.setRotation(
+      glm::angleAxis( _rotation.x , glm::vec3( 1 , 0 , 0 )) *
+      glm::angleAxis( _rotation.y , glm::vec3( 0 , 1 , 0 )));
+
+    auto direction = -camera.getForward( );
+    camera.setPosition( direction * _radius );
+  }
+
+  CameraControllerComponent::CameraControllerComponent( )
+    :
+    _rotation( 0.0f )
+    , _angularVelocity( 0.0f )
+    , _radius( 2500 )
+    , _radiusVelocity( 0.0f )
+    , _dragging( false )
+  {
+  }
+
+  void CameraControllerComponent::onStart( )
+  {
+    refreshCamera( );
+  }
+
+  void CameraControllerComponent::onUpdate( float deltaTime )
+  {
+    if ( _dragging ) {
+      _angularVelocity = glm::vec2(0.0f); // Reset when not moving.
+      return;
+    }
+    bool refresh = false;
+
+
+    if ( std::abs( _angularVelocity.x ) > 0.01f ||
+         std::abs( _angularVelocity.y ) > 0.01f )
+    {
+      // Damping force
+      constexpr float D = 10.0f;
+      auto force = -D * _angularVelocity;
+
+      // Symplectic Euler integration!
+      _angularVelocity += force * deltaTime;
+      _rotation += _angularVelocity * deltaTime;
+      _rotation.x = std::clamp( _rotation.x , -M_PI_2f + 0.0001f ,
+                                M_PI_2f - 0.0001f );
+      refresh = true;
+    }
+
+    if ( std::abs( _radiusVelocity ) > 0.001f )
+    {
+      // Damping force
+      constexpr float D = 10.0f;
+      auto force = -D * _radiusVelocity;
+
+      // Symplectic Euler integration!
+      _radiusVelocity += force * deltaTime;
+      _radius += _radiusVelocity * deltaTime;
+      if ( _radius < 10.0f )
+      {
+        _radius = 10.0f;
+        _radiusVelocity = 0.0f;
+      }
+
+      refresh = true;
+    }
+
+    if ( refresh )
+    {
+      refreshCamera( );
+    }
+  }
+
+  void CameraControllerComponent::onCursorMove(
+    const neon::CursorMoveEvent& event )
+  {
+    constexpr float SCALE = 0.01f;
+    if ( !_dragging ) return;
+
+    glm::vec2 delta = { static_cast<float>(event.delta.y * SCALE) ,
+                        static_cast<float>(event.delta.x * SCALE) };
+
+    _rotation += delta;
+    _rotation.x = std::clamp( _rotation.x , -M_PI_2f + 0.0001f ,
+                              M_PI_2f - 0.0001f );
+
+    _angularVelocity = delta / getApplication()
+      ->getCurrentFrameInformation().currentDeltaTime;
+    refreshCamera( );
+  }
+
+  void CameraControllerComponent::onMouseButton(
+    const neon::MouseButtonEvent& event )
+  {
+    if ( event.button == neon::MouseButton::BUTTON_PRIMARY )
+    {
+      _dragging = event.action == neon::KeyboardAction::PRESS;
+    }
+  }
+
+  void CameraControllerComponent::onScroll( const neon::ScrollEvent& event )
+  {
+    constexpr float SCALE = 100.0f;
+    _radiusVelocity -= event.delta.y * SCALE;
+  }
+}

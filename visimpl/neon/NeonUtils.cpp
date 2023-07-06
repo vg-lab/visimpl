@@ -31,6 +31,9 @@
 
 #include <visimpl/neon/component/GlobalUpdaterComponent.h>
 #include <visimpl/neon/component/ParticleClusterComponent.h>
+#include <visimpl/neon/component/CameraControllerComponent.h>
+
+#include <visimpl/OpenGLWidget.h>
 
 CMRC_DECLARE( shaders );
 
@@ -57,7 +60,8 @@ namespace visimpl
     return result.getResult( );
   }
 
-  std::shared_ptr< neon::Room > initVisimplRender( neon::Application* app )
+  std::shared_ptr< neon::Room > initVisimplRender(
+    neon::Application* app , OpenGLWidget* openGL )
   {
     std::vector< neon::ShaderUniformBinding > globalBindings = {
       { neon::UniformBindingType::BUFFER ,
@@ -110,8 +114,10 @@ namespace visimpl
                              neon::AssetStorageMode::PERMANENT );
     app->getAssets( ).store( screenModel , neon::AssetStorageMode::PERMANENT );
 
-    initGameObjects( room.get( ));
+    auto gameObjects = initGameObjects( room.get( ));
 
+    openGL->initNeonData( room.get( ) , accumulationFrameBuffer ,
+                          swapFrameBuffer , gameObjects );
     return room;
   }
 
@@ -125,8 +131,12 @@ namespace visimpl
       { neon::UniformBindingType::BUFFER , sizeof( int ) } ,
     };
 
-    auto descriptor = std::make_shared< neon::ShaderUniformDescriptor >(
+
+    auto materialDescriptor = std::make_shared< neon::ShaderUniformDescriptor >(
       app , "particle" , bindings );
+
+    auto modelDescriptor = getParticleModelUniformDescriptor( app );
+
 
     auto shader = createShader( app , "particle" ,
                                 "particle.vert" , "particle.frag" );
@@ -134,12 +144,15 @@ namespace visimpl
     neon::MaterialCreateInfo info( std::move( frameBuffer ) , shader );
     info.descriptions.vertex = ParticleVertexData::getDescription( );
     info.descriptions.instance = ParticleInstanceData::getDescription( );
-    info.descriptions.uniform = descriptor;
+    info.descriptions.uniform = materialDescriptor;
+    info.descriptions.extraUniforms.push_back( modelDescriptor );
 
     neon::MaterialAttachmentBlending addBlending;
     addBlending.blend = true;
     addBlending.colorSourceBlendFactor = neon::BlendFactor::ONE;
     addBlending.colorDestinyBlendFactor = neon::BlendFactor::ONE;
+    addBlending.alphaSourceBlendFactor = neon::BlendFactor::ONE;
+    addBlending.alphaDestinyBlendFactor = neon::BlendFactor::ONE;
 
     neon::MaterialAttachmentBlending revealBlending;
     revealBlending.blend = true;
@@ -188,11 +201,31 @@ namespace visimpl
     return material;
   }
 
+  std::shared_ptr< neon::ShaderUniformDescriptor >
+  getParticleModelUniformDescriptor( neon::Application* app )
+  {
+    static std::shared_ptr< neon::ShaderUniformDescriptor > descriptor = nullptr;
+    if ( descriptor == nullptr )
+    {
+      std::vector< neon::ShaderUniformBinding > globalBindings = {
+        { neon::UniformBindingType::BUFFER ,
+          sizeof( ParticleClusterData ) } ,
+      };
+
+      descriptor = std::make_shared< neon::ShaderUniformDescriptor >(
+        app , "particle" , globalBindings );
+    }
+
+    return descriptor;
+  }
+
   std::unique_ptr< neon::Model >
   createParticleModel( neon::Application* app ,
                        const std::shared_ptr< neon::Material >& material )
   {
-    constexpr uint32_t MAX_INSTANCES = 1000000;
+    constexpr uint32_t MAX_INSTANCES = 50000000;
+
+    auto descriptor = getParticleModelUniformDescriptor( app );
 
     std::vector< float > vertices = {
       -0.5f , -0.5f , 0.0f ,
@@ -206,7 +239,7 @@ namespace visimpl
 
     std::vector< std::shared_ptr< neon::Mesh>> meshes{ mesh };
     auto model = std::make_unique< neon::Model >( app , "particle" , meshes ,
-                                                  MAX_INSTANCES );
+                                                  MAX_INSTANCES , descriptor );
     model->defineInstanceStruct< ParticleInstanceData >( );
     return model;
   }
@@ -239,50 +272,28 @@ namespace visimpl
       neon::InputRate::INSTANCE
     );
     description.addAttribute( 3 , 0 );
+    description.addAttribute( 1 , 3 * sizeof( float ));
 
     return description;
   }
 
-  void initGameObjects( neon::Room* room )
+  NeonGameObjects initGameObjects( neon::Room* room )
   {
     room->getCamera( ).lookAt( glm::vec3( 0 , 0 , 1 ));
+    auto f = room->getCamera().getFrustum();
+    room->getCamera( ).setFrustum(f.withNear(10).withFar( 100000 ));
 
     auto updaterGO = room->newGameObject( );
     updaterGO->setName( "Updater" );
-    updaterGO->newComponent< GlobalUpdaterComponent >( );
+    auto updater = updaterGO->newComponent< GlobalUpdaterComponent >( );
+
+    auto playerGO = room->newGameObject( );
+    playerGO->setName( "Player" );
+    auto player = playerGO->newComponent< PlayerComponent >( );
 
     auto movementGO = room->newGameObject( );
     movementGO->setName( "Movement" );
-    movementGO->newComponent< neon::CameraMovementComponent >( );
-
-    auto material = room->getApplication( )->getAssets( ).get< neon::Material >(
-      "particle" );
-
-    if ( material.has_value( ))
-    {
-      auto clusterGO = room->newGameObject( );
-      clusterGO->setName( "Cluster" );
-      auto cluster = clusterGO->newComponent< ParticleClusterComponent >(
-        room->getApplication( ) , material.value( ));
-
-      GIDUSet ids;
-      tGidPosMap positions;
-
-      constexpr uint32_t AMOUNT = 10000;
-      uint32_t cubic = std::cbrt( AMOUNT );
-      for ( uint32_t i = 0; i < AMOUNT; i++ )
-      {
-        uint32_t x = i % cubic;
-        uint32_t z = ( i / cubic ) % cubic;
-        uint32_t y = ( i / cubic ) / cubic;
-
-        ids.insert( i );
-        vec3 pos{ x , y , z };
-        positions.insert( std::make_pair( i , pos ));
-      }
-
-      cluster->setParticleData( ids , positions );
-    }
+    movementGO->newComponent<CameraControllerComponent>();
 
     auto screenModel = room->getApplication( )->getAssets( ).get< neon::Model >(
       "screen" );
@@ -292,5 +303,7 @@ namespace visimpl
       testGO->setName( "Screen Model" );
       testGO->newComponent< neon::GraphicComponent >( screenModel.value( ));
     }
+
+    return { updater , player };
   }
 }

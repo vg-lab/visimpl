@@ -1,25 +1,58 @@
 #version 460
 
-const float SIZE = 0.4f;
+const int GRADIENT_SIZE = 256;
 
 layout(location = 0) in vec3 vertex;
+
 layout(location = 1) in vec3 position;
+layout(location = 2) in float timestamp;
 
-layout(location = 0) out vec2 localPosition;
+layout(location = 0) out vec2 outLocalPosition;
+layout(location = 1) out vec4 outColor;
 
-layout (set = 0, binding = 0) uniform Matrices {
+// GLOBAL DATA
+layout (set = 0, binding = 0) uniform Global {
     mat4 view;
     mat4 projection;
     mat4 viewProjection;
-} matrices;
+    float time;
+    float decay;
+} global;
+
+// MATERIAL DATA
+layout (set = 1, binding = 0) uniform Material {
+    int solidMode;
+} material;
+
+// MODEL DATA
+layout (set = 2, binding = 0) uniform Model {
+    vec4 gradient[GRADIENT_SIZE];
+    vec4 sizes[GRADIENT_SIZE / 4];
+    float gradientDuration; // Always 1
+    float sizeDuration; // Always 1
+} model;
+
+void fetchData(float t, out vec4 color, out float size) {
+    int index = clamp(int(floor(t * (GRADIENT_SIZE - 1))), 0, GRADIENT_SIZE - 1);
+    color = model.gradient[index];
+    size = model.sizes[index / 4][index & 0x3];
+}
 
 void main() {
-    vec3 right = vec3(matrices.view[0][0], matrices.view[1][0], matrices.view[2][0]);
-    vec3 up = vec3(matrices.view[0][1], matrices.view[1][1], matrices.view[2][1]);
+    // Fetch time data
+    float time = (global.time - timestamp) / global.decay;
 
-    vec3 x = vertex.x * SIZE * right;
-    vec3 y = vertex.y * SIZE * up;
+    float size;
+    vec4 color;
+    fetchData(time, color, size);
 
-    gl_Position = matrices.viewProjection * vec4(x + y + position, 1.0f);
-    localPosition = vertex.rg;
+    vec3 right = vec3(global.view[0][0], global.view[1][0], global.view[2][0]);
+    vec3 up = vec3(global.view[0][1], global.view[1][1], global.view[2][1]);
+
+    vec3 x = vertex.x * size * right;
+    vec3 y = vertex.y * size * up;
+
+    gl_Position = global.viewProjection * vec4(x + y + position, 1.0f);
+    outLocalPosition = vertex.rg;
+    outColor = color;
 }

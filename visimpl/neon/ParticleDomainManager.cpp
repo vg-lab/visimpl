@@ -36,9 +36,11 @@ namespace visimpl
 
   ParticleDomainManager::ParticleDomainManager(
     neon::Room* room ,
-    std::shared_ptr <neon::FrameBuffer> blendFrameBuffer ,
-    std::shared_ptr <neon::FrameBuffer> swapFrameBuffer )
+    std::shared_ptr< neon::FrameBuffer > blendFrameBuffer ,
+    std::shared_ptr< neon::FrameBuffer > swapFrameBuffer ,
+    GlobalUpdater globalUpdater )
     : _room( room )
+    , _globalUpdater( globalUpdater )
     , _mode( VisualMode::Selection )
     , _defaultMaterial(
       createParticleMaterial( _room->getApplication( ) ,
@@ -56,6 +58,12 @@ namespace visimpl
     , _accumulativeMode( false )
     , _solidMode( false )
   {
+    TColorVec colors;
+    colors.emplace_back( 0.0f , glm::vec4( 0.0f , 1.0f , 0.0f , 0.2f ));
+    colors.emplace_back( 0.35f , glm::vec4( 1.0f , 0.0f , 0.0f , 0.5f ));
+    colors.emplace_back( 0.7f , glm::vec4( 1.0f , 1.0f , 0.0f , 0.5f ));
+    colors.emplace_back( 1.0f , glm::vec4( 0.0f , 0.0f , 1.0f , 0.5f ));
+    _selectionCluster->setGradient( colors );
   }
 
   neon::Room* ParticleDomainManager::getRoom( ) const
@@ -73,6 +81,12 @@ namespace visimpl
     _mode = mode;
   }
 
+  const ParticleDomainManager::Cluster&
+  ParticleDomainManager::getSelectionCluster( ) const
+  {
+    return _selectionCluster;
+  }
+
   void ParticleDomainManager::setSelection( const TGIDSet& gids ,
                                             const tGidPosMap& positions )
   {
@@ -86,15 +100,33 @@ namespace visimpl
     _selectionCluster->setParticleData( gids , positions );
   }
 
-  void ParticleDomainManager::createGroup( const GIDUSet& gids ,
-                                           const tGidPosMap& positions ,
-                                           const std::string& name )
+  size_t ParticleDomainManager::getAmountOfGroups( )
+  {
+    return _groupClusters.size( );
+  }
+
+  const std::map< std::string , ParticleDomainManager::Cluster >&
+  ParticleDomainManager::getGroups( ) const
+  {
+    return _groupClusters;
+  }
+
+  ParticleDomainManager::Cluster
+  ParticleDomainManager::getGroup( std::string name ) const
+  {
+    return _groupClusters.at(name);
+  }
+
+  ParticleDomainManager::Cluster
+  ParticleDomainManager::createGroup( const GIDUSet& gids ,
+                                              const tGidPosMap& positions ,
+                                              const std::string& name )
   {
     auto old = _groupClusters.find( name );
     if ( old != _groupClusters.end( ))
     {
       old->second->setParticleData( gids , positions );
-      return;
+      return old->second;
     }
 
     auto material = _accumulativeMode ? _accumulationMaterial
@@ -104,13 +136,14 @@ namespace visimpl
       _room->getApplication( ) , material );
     cluster->setParticleData( gids , positions );
     _groupClusters.insert( std::make_pair( name , cluster ));
+    return cluster;
   }
 
-  void
+  ParticleDomainManager::Cluster
   ParticleDomainManager::createGroupFromSelection( const tGidPosMap& positions ,
                                                    const std::string& name )
   {
-    createGroup( _selectionCluster->getNeuronIds( ) , positions , name );
+    return createGroup( _selectionCluster->getNeuronIds( ) , positions , name );
   }
 
   void ParticleDomainManager::removeGroup( const std::string& name )
@@ -121,6 +154,49 @@ namespace visimpl
       group->second->destroy( );
       _groupClusters.erase( group );
     };
+  }
+
+
+  void ParticleDomainManager::selectAttribute(
+    const std::vector< QColor >& colors ,
+    const tGidPosMap& positions ,
+    tNeuronAttributes attribute )
+  {
+    _attributeClusters.clear( );
+
+    auto& names = _attributeNames[ attribute ];
+    auto& typeGids = _attributeTypeGids[ attribute ];
+
+    uint32_t i = 0;
+    for ( const auto& name: names )
+    {
+      auto material = _accumulativeMode ? _accumulationMaterial
+                                        : _defaultMaterial;
+
+      auto& gids = typeGids[ i ];
+      GIDUSet set( gids.begin( ) , gids.end( ));
+
+      auto cluster = _gameObject->newComponent< ParticleClusterComponent >(
+        _room->getApplication( ) , material );
+      cluster->setParticleData( set , positions );
+      _groupClusters.insert( std::make_pair( name , cluster ));
+
+      const auto currentIndex = i % colors.size( );
+      const auto color = colors[ currentIndex ].toRgb( );
+      const auto variations = generateColorPair( color );
+
+      auto toGLM = [ ]( const QColor& c )
+      {
+        return glm::vec4( c.redF( ) , c.greenF( ) , c.blueF( ) , c.alphaF( ));
+      };
+
+      TColorVec colorVariation;
+      colorVariation.emplace_back( 0.0f , toGLM( variations.first ));
+      colorVariation.emplace_back( 1.0f , toGLM( variations.second ));
+      cluster->setGradient( colorVariation );
+      _attributeClusters[ name ] = cluster;
+      i++;
+    }
   }
 
   bool ParticleDomainManager::isAccumulativeModeEnabled( ) const
@@ -160,6 +236,35 @@ namespace visimpl
       ->uploadData( SOLID_MODE_BINDING , v );
   }
 
+  const tBoundingBox& ParticleDomainManager::getBoundingBox( ) const
+  {
+    return _selectionCluster->getBoundingBox( );
+  }
+
+  float ParticleDomainManager::getTime( ) const
+  {
+    return _globalUpdater->getTime( );
+  }
+
+  void ParticleDomainManager::setTime( float time )
+  {
+    _globalUpdater->setTime( time );
+  }
+
+  void ParticleDomainManager::addTime( float time , float endTime )
+  {
+    setTime( std::fmod( getTime( ) + time , endTime ));
+  }
+
+  float ParticleDomainManager::getDecay( ) const
+  {
+    return _globalUpdater->getDecay( );
+  }
+
+  void ParticleDomainManager::setDecay( float decay )
+  {
+    _globalUpdater->setDecay( decay );
+  }
 
 #ifdef SIMIL_USE_BRION
 
@@ -293,4 +398,9 @@ namespace visimpl
     }
   }
 
+  const std::map< std::string , ParticleDomainManager::Cluster >&
+  ParticleDomainManager::getAttributeClusters( ) const
+  {
+    return _attributeClusters;
+  }
 }
