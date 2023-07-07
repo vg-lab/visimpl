@@ -2538,8 +2538,6 @@ namespace visimpl
     m_loaderDialog = new LoadingDialog( this );
     m_loaderDialog->show( );
 
-    QApplication::processEvents( );
-
     m_loader = std::make_shared< LoaderThread >( );
     m_loader->setData( type , arg_1 , arg_2 );
 

@@ -225,8 +225,6 @@ namespace visimpl
   {
     constexpr uint32_t MAX_INSTANCES = 50000000;
 
-    auto descriptor = getParticleModelUniformDescriptor( app );
-
     std::vector< float > vertices = {
       -0.5f , -0.5f , 0.0f ,
       0.5f , -0.5f , 0.0f ,
@@ -237,11 +235,13 @@ namespace visimpl
     auto mesh = std::make_shared< neon::Mesh >( app , "particle" , material );
     mesh->setMeshData( vertices , indices );
 
-    std::vector< std::shared_ptr< neon::Mesh>> meshes{ mesh };
-    auto model = std::make_unique< neon::Model >( app , "particle" , meshes ,
-                                                  MAX_INSTANCES , descriptor );
-    model->defineInstanceStruct< ParticleInstanceData >( );
-    return model;
+    neon::ModelCreateInfo info;
+    info.meshes.push_back( mesh );
+    info.maximumInstances = MAX_INSTANCES;
+    info.uniformDescriptor = getParticleModelUniformDescriptor( app );
+    info.defineInstanceType< ParticleInstanceData >( );
+
+    return std::make_unique< neon::Model >( app , "particle" , info );
   }
 
   std::shared_ptr< neon::Model >
@@ -280,8 +280,8 @@ namespace visimpl
   NeonGameObjects initGameObjects( neon::Room* room )
   {
     room->getCamera( ).lookAt( glm::vec3( 0 , 0 , 1 ));
-    auto f = room->getCamera().getFrustum();
-    room->getCamera( ).setFrustum(f.withNear(10).withFar( 100000 ));
+    auto f = room->getCamera( ).getFrustum( );
+    room->getCamera( ).setFrustum( f.withNear( 10 ).withFar( 100000 ));
 
     auto updaterGO = room->newGameObject( );
     updaterGO->setName( "Updater" );
@@ -293,7 +293,7 @@ namespace visimpl
 
     auto movementGO = room->newGameObject( );
     movementGO->setName( "Movement" );
-    movementGO->newComponent<CameraControllerComponent>();
+    movementGO->newComponent< CameraControllerComponent >( );
 
     auto screenModel = room->getApplication( )->getAssets( ).get< neon::Model >(
       "screen" );
