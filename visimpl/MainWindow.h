@@ -95,12 +95,14 @@ namespace visimpl
   Q_OBJECT
 
   public:
-    explicit MainWindow( QWidget* parent = nullptr ,
-                         bool updateOnIdle = true );
+    explicit MainWindow(
+      QWidget* parent = nullptr ,
+      bool updateOnIdle = true );
 
     virtual ~MainWindow( void );
 
-    void init( const std::string& zeqUri = std::string( ));
+    void init( std::function< void( MainWindow* ) > postInit ,
+               const std::string& zeqUri = std::string( ));
 
     void showStatusBarMessage( const QString& message );
 
@@ -230,7 +232,7 @@ namespace visimpl
     void importVisualGroups( void );
 
     void addGroupControls(
-      const std::string& groupName,
+      const std::string& groupName ,
       neon::IdentifiableWrapper< ParticleClusterComponent > group ,
       unsigned int index ,
       unsigned int size ,

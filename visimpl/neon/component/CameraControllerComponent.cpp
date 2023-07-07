@@ -72,8 +72,8 @@ namespace visimpl
       // Symplectic Euler integration!
       _angularVelocity += force * deltaTime;
       _rotation += _angularVelocity * deltaTime;
-      _rotation.x = std::clamp( _rotation.x , -M_PI_2f + 0.0001f ,
-                                M_PI_2f - 0.0001f );
+      _rotation.x = std::clamp( _rotation.x , - (float)M_PI_2 + 0.0001f ,
+                                (float)M_PI_2 - 0.0001f );
       refresh = true;
     }
 
@@ -111,8 +111,8 @@ namespace visimpl
                         static_cast<float>(event.delta.x * SCALE) };
 
     _rotation += delta;
-    _rotation.x = std::clamp( _rotation.x , -M_PI_2f + 0.0001f ,
-                              M_PI_2f - 0.0001f );
+    _rotation.x = std::clamp( _rotation.x , -(float)M_PI_2 + 0.0001f ,
+                              (float)M_PI_2 - 0.0001f );
 
     _angularVelocity = delta / getApplication()
       ->getCurrentFrameInformation().currentDeltaTime;

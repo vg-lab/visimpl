@@ -204,7 +204,8 @@ namespace visimpl
     _ui->actionCamera_Positions->setMenu( positionsMenu );
   }
 
-  void MainWindow::init( const std::string& zeqUri )
+  void MainWindow::init( std::function< void( MainWindow* ) > postInit ,
+                         const std::string& zeqUri )
   {
     _openGLWidget = new OpenGLWidget( this , Qt::WindowFlags( ) , zeqUri );
 
@@ -218,10 +219,189 @@ namespace visimpl
     auto window = std::make_unique< neon::vulkan::QTApplication >( );
     window->setVulkanInstance( &_vulkanInstance );
     window->setInitializationFunction(
-      [ this ]( auto* )
+      [ this , postInit ]( auto* )
       {
         _room = initVisimplRender( _neonApplication.get( ) , _openGLWidget );
+
+#ifdef VISIMPL_USE_ZEROEQ
+
+        try
+        {
+          auto& zInstance = ZeroEQConfig::instance( );
+          if ( !zInstance.isConnected( ))
+          {
+            zInstance.connect( zeqUri );
+          }
+
+          zInstance.subscriber( )->subscribe(
+            lexis::data::SelectedIDs::ZEROBUF_TYPE_IDENTIFIER( ) ,
+            [ & ]( const void* data_ , unsigned long long size_ )
+            {
+              _onSelectionEvent( lexis::data::SelectedIDs::create( data_ , size_ ));
+            } );
+
+          // receive loop will be started by OpenGLWidget after loading data.
+        }
+        catch ( std::exception& e )
+        {
+          std::cerr << "Exception when initializing ZeroEQ. ";
+          std::cerr << e.what( ) << __FILE__ << ":" << __LINE__ << std::endl;
+        }
+        catch ( ... )
+        {
+          std::cerr << "Unknown exception when initializing ZeroEQ. " << __FILE__
+                    << ":" << __LINE__ << std::endl;
+        }
+
+#endif
+
+        _openGLWidget->idleUpdate( _ui->actionUpdateOnIdle->isChecked( ));
+
+        connect( _ui->actionUpdateOnIdle , SIGNAL( triggered( void )) ,
+                 _openGLWidget , SLOT( toggleUpdateOnIdle( void )));
+
+        connect( _ui->actionBackgroundColor , SIGNAL( triggered( void )) ,
+                 _openGLWidget , SLOT( changeClearColor( void )));
+
+        connect( _openGLWidget , SIGNAL( planesColorChanged(
+                                           const QColor & )) ,
+                 this , SLOT( changePlanesColor(
+                                const QColor & )));
+
+        connect( _ui->actionShowFPSOnIdleUpdate , SIGNAL( triggered( void )) ,
+                 _openGLWidget , SLOT( toggleShowFPS( void )));
+
+        connect( _ui->actionShowEventsActivity , SIGNAL( triggered( bool )) ,
+                 _openGLWidget , SLOT( showEventsActivityLabels( bool )));
+
+        connect( _ui->actionShowCurrentTime , SIGNAL( triggered( bool )) ,
+                 _openGLWidget , SLOT( showCurrentTimeLabel( bool )));
+
+        connect( _ui->actionOpenBlueConfig , SIGNAL( triggered( void )) , this ,
+                 SLOT( openBlueConfigThroughDialog( void )));
+
+        connect( _ui->actionOpenCSVFiles , SIGNAL( triggered( void )) , this ,
+                 SLOT( openCSVFilesThroughDialog( void )));
+
+        connect( _ui->actionOpenH5Files , SIGNAL( triggered( void )) , this ,
+                 SLOT( openHDF5ThroughDialog( void )));
+
+        connect( _ui->actionConnectREST , SIGNAL( triggered( void )) , this ,
+                 SLOT( openRESTThroughDialog( )));
+
+        connect( _ui->actionConfigureREST , SIGNAL( triggered( )) , this ,
+                 SLOT( configureREST( )));
+
+        connect( _ui->actionOpenSubsetEventsFile , SIGNAL( triggered( void )) ,
+                 this , SLOT( openSubsetEventsFileThroughDialog( void )));
+
+        _ui->actionOpenSubsetEventsFile->setEnabled( false );
+
+#ifdef SIMIL_WITH_REST_API
+        _ui->actionConnectREST->setEnabled( true );
+#endif
+
+        connect( _ui->actionCloseData , SIGNAL( triggered( void )) , this ,
+                 SLOT( closeData( void )));
+
+        connect( _ui->actionQuit , SIGNAL( triggered( void )) , this ,
+                 SLOT( close( )));
+
+        connect( _ui->actionAbout , SIGNAL( triggered( void )) , this ,
+                 SLOT( dialogAbout( void )));
+
+        connect( _ui->actionHome , SIGNAL( triggered( void )) , _openGLWidget ,
+                 SLOT( home( void )));
+
+        connect( _openGLWidget , SIGNAL( stepCompleted( void )) , this ,
+                 SLOT( completedStep( void )));
+
+        connect( _openGLWidget , SIGNAL( pickedSingle( unsigned int )) , this ,
+                 SLOT( updateSelectedStatsPickingSingle( unsigned int )));
+
+        connect( _ui->actionAdd_camera_position , SIGNAL( triggered( bool )) ,
+                 this ,
+                 SLOT( addCameraPosition( )));
+
+        connect( _ui->actionRemove_camera_position ,
+                 SIGNAL( triggered( bool )) ,
+                 this ,
+                 SLOT( removeCameraPosition( )));
+
+        connect( _ui->actionLoad_camera_positions , SIGNAL( triggered( bool )) ,
+                 this ,
+                 SLOT( loadCameraPositions( )));
+
+        connect( _ui->actionSave_camera_positions , SIGNAL( triggered( bool )) ,
+                 this ,
+                 SLOT( saveCameraPositions( )));
+
+        QAction* actionTogglePause = new QAction( this );
+        actionTogglePause->setShortcut( Qt::Key_Space );
+
+        connect( actionTogglePause , SIGNAL( triggered( )) , this ,
+                 SLOT( PlayPause( )));
+        addAction( actionTogglePause );
+
+#ifdef VISIMPL_USE_ZEROEQ
+        _ui->actionShowInactive->setEnabled( true );
+        _ui->actionShowInactive->setChecked( true );
+
+        _openGLWidget->showInactive( true );
+
+        connect( _ui->actionShowInactive , SIGNAL( toggled( bool )) , this ,
+                 SLOT( showInactive( bool )) );
+#endif
+
+        _initPlaybackDock( );
+        _initSimControlDock( );
+        _initStackVizDock( );
+        _ui->actionToggleStackVizDock->setEnabled( false );
+
+        connect(
+          _simulationDock->toggleViewAction( ) , SIGNAL( toggled( bool )) ,
+          _ui->actionTogglePlaybackDock , SLOT( setChecked( bool ))
+        );
+
+        connect(
+          _ui->actionTogglePlaybackDock , SIGNAL( triggered( )) ,
+          this , SLOT( togglePlaybackDock( ))
+        );
+
+        connect(
+          _simConfigurationDock->toggleViewAction( ) ,
+          SIGNAL( toggled( bool )) ,
+          _ui->actionToggleSimConfigDock , SLOT( setChecked( bool ))
+        );
+
+        connect(
+          _ui->actionToggleSimConfigDock , SIGNAL( triggered( )) ,
+          this , SLOT( toggleSimConfigDock( ))
+        );
+
+        connect(
+          _stackVizDock->toggleViewAction( ) , SIGNAL( toggled( bool )) ,
+          _ui->actionToggleStackVizDock , SLOT( setChecked( bool ))
+        );
+
+        connect(
+          _stackVizDock->toggleViewAction( ) , SIGNAL( toggled( bool )) ,
+          this , SLOT( changeStackVizToolbarStatus( bool ))
+        );
+        changeStackVizToolbarStatus( false );
+
+        connect(
+          _ui->actionToggleStackVizDock , SIGNAL( triggered( )) ,
+          this , SLOT( toggleStackVizDock( ))
+        );
+
+        _ui->toolBar->setContextMenuPolicy( Qt::PreventContextMenu );
+        _ui->menubar->setContextMenuPolicy( Qt::PreventContextMenu );
+
+
+        postInit( this );
       } );
+
     _vulkanWidget = QWidget::createWindowContainer( window.get( ));
 
     this->setCentralWidget( _vulkanWidget );
@@ -229,181 +409,6 @@ namespace visimpl
     _neonApplication = std::make_unique< neon::Application >(
       std::move( window ));
     _neonApplication->init( );
-
-    QApplication::processEvents( );
-
-#ifdef VISIMPL_USE_ZEROEQ
-
-    try
-    {
-      auto& zInstance = ZeroEQConfig::instance( );
-      if ( !zInstance.isConnected( ))
-      {
-        zInstance.connect( zeqUri );
-      }
-
-      zInstance.subscriber( )->subscribe(
-        lexis::data::SelectedIDs::ZEROBUF_TYPE_IDENTIFIER( ) ,
-        [ & ]( const void* data_ , unsigned long long size_ )
-        {
-          _onSelectionEvent( lexis::data::SelectedIDs::create( data_ , size_ ));
-        } );
-
-      // receive loop will be started by OpenGLWidget after loading data.
-    }
-    catch ( std::exception& e )
-    {
-      std::cerr << "Exception when initializing ZeroEQ. ";
-      std::cerr << e.what( ) << __FILE__ << ":" << __LINE__ << std::endl;
-    }
-    catch ( ... )
-    {
-      std::cerr << "Unknown exception when initializing ZeroEQ. " << __FILE__
-                << ":" << __LINE__ << std::endl;
-    }
-
-#endif
-
-    _openGLWidget->idleUpdate( _ui->actionUpdateOnIdle->isChecked( ));
-
-    connect( _ui->actionUpdateOnIdle , SIGNAL( triggered( void )) ,
-             _openGLWidget , SLOT( toggleUpdateOnIdle( void )));
-
-    connect( _ui->actionBackgroundColor , SIGNAL( triggered( void )) ,
-             _openGLWidget , SLOT( changeClearColor( void )));
-
-    connect( _openGLWidget , SIGNAL( planesColorChanged(
-    const QColor & )) ,
-    this , SLOT( changePlanesColor(
-    const QColor & )));
-
-    connect( _ui->actionShowFPSOnIdleUpdate , SIGNAL( triggered( void )) ,
-             _openGLWidget , SLOT( toggleShowFPS( void )));
-
-    connect( _ui->actionShowEventsActivity , SIGNAL( triggered( bool )) ,
-             _openGLWidget , SLOT( showEventsActivityLabels( bool )));
-
-    connect( _ui->actionShowCurrentTime , SIGNAL( triggered( bool )) ,
-             _openGLWidget , SLOT( showCurrentTimeLabel( bool )));
-
-    connect( _ui->actionOpenBlueConfig , SIGNAL( triggered( void )) , this ,
-             SLOT( openBlueConfigThroughDialog( void )));
-
-    connect( _ui->actionOpenCSVFiles , SIGNAL( triggered( void )) , this ,
-             SLOT( openCSVFilesThroughDialog( void )));
-
-    connect( _ui->actionOpenH5Files , SIGNAL( triggered( void )) , this ,
-             SLOT( openHDF5ThroughDialog( void )));
-
-    connect( _ui->actionConnectREST , SIGNAL( triggered( void )) , this ,
-             SLOT( openRESTThroughDialog( )));
-
-    connect( _ui->actionConfigureREST , SIGNAL( triggered( )) , this ,
-             SLOT( configureREST( )));
-
-    connect( _ui->actionOpenSubsetEventsFile , SIGNAL( triggered( void )) ,
-             this , SLOT( openSubsetEventsFileThroughDialog( void )));
-
-    _ui->actionOpenSubsetEventsFile->setEnabled( false );
-
-#ifdef SIMIL_WITH_REST_API
-    _ui->actionConnectREST->setEnabled( true );
-#endif
-
-    connect( _ui->actionCloseData , SIGNAL( triggered( void )) , this ,
-             SLOT( closeData( void )));
-
-    connect( _ui->actionQuit , SIGNAL( triggered( void )) , this ,
-             SLOT( close( )));
-
-    connect( _ui->actionAbout , SIGNAL( triggered( void )) , this ,
-             SLOT( dialogAbout( void )));
-
-    connect( _ui->actionHome , SIGNAL( triggered( void )) , _openGLWidget ,
-             SLOT( home( void )));
-
-    connect( _openGLWidget , SIGNAL( stepCompleted( void )) , this ,
-             SLOT( completedStep( void )));
-
-    connect( _openGLWidget , SIGNAL( pickedSingle( unsigned int )) , this ,
-             SLOT( updateSelectedStatsPickingSingle( unsigned int )));
-
-    connect( _ui->actionAdd_camera_position , SIGNAL( triggered( bool )) ,
-             this ,
-             SLOT( addCameraPosition( )));
-
-    connect( _ui->actionRemove_camera_position , SIGNAL( triggered( bool )) ,
-             this ,
-             SLOT( removeCameraPosition( )));
-
-    connect( _ui->actionLoad_camera_positions , SIGNAL( triggered( bool )) ,
-             this ,
-             SLOT( loadCameraPositions( )));
-
-    connect( _ui->actionSave_camera_positions , SIGNAL( triggered( bool )) ,
-             this ,
-             SLOT( saveCameraPositions( )));
-
-    QAction* actionTogglePause = new QAction( this );
-    actionTogglePause->setShortcut( Qt::Key_Space );
-
-    connect( actionTogglePause , SIGNAL( triggered( )) , this ,
-             SLOT( PlayPause( )));
-    addAction( actionTogglePause );
-
-#ifdef VISIMPL_USE_ZEROEQ
-    _ui->actionShowInactive->setEnabled( true );
-    _ui->actionShowInactive->setChecked( true );
-
-    _openGLWidget->showInactive( true );
-
-    connect( _ui->actionShowInactive , SIGNAL( toggled( bool )) , this ,
-             SLOT( showInactive( bool )) );
-#endif
-
-    _initPlaybackDock( );
-    _initSimControlDock( );
-    _initStackVizDock( );
-    _ui->actionToggleStackVizDock->setEnabled( false );
-
-    connect(
-      _simulationDock->toggleViewAction( ) , SIGNAL( toggled( bool )) ,
-      _ui->actionTogglePlaybackDock , SLOT( setChecked( bool ))
-    );
-
-    connect(
-      _ui->actionTogglePlaybackDock , SIGNAL( triggered( )) ,
-      this , SLOT( togglePlaybackDock( ))
-    );
-
-    connect(
-      _simConfigurationDock->toggleViewAction( ) , SIGNAL( toggled( bool )) ,
-      _ui->actionToggleSimConfigDock , SLOT( setChecked( bool ))
-    );
-
-    connect(
-      _ui->actionToggleSimConfigDock , SIGNAL( triggered( )) ,
-      this , SLOT( toggleSimConfigDock( ))
-    );
-
-    connect(
-      _stackVizDock->toggleViewAction( ) , SIGNAL( toggled( bool )) ,
-      _ui->actionToggleStackVizDock , SLOT( setChecked( bool ))
-    );
-
-    connect(
-      _stackVizDock->toggleViewAction( ) , SIGNAL( toggled( bool )) ,
-      this , SLOT( changeStackVizToolbarStatus( bool ))
-    );
-    changeStackVizToolbarStatus( false );
-
-    connect(
-      _ui->actionToggleStackVizDock , SIGNAL( triggered( )) ,
-      this , SLOT( toggleStackVizDock( ))
-    );
-
-    _ui->toolBar->setContextMenuPolicy( Qt::PreventContextMenu );
-    _ui->menubar->setContextMenuPolicy( Qt::PreventContextMenu );
   }
 
   MainWindow::~MainWindow( void )
@@ -935,8 +940,8 @@ namespace visimpl
              _stackViz , SLOT( updateHistograms( )));
 
     connect( _stackViz , SIGNAL( changedBins(
-    const unsigned int)) ,
-    _summary , SLOT( bins( unsigned int )));
+                                   const unsigned int)) ,
+             _summary , SLOT( bins( unsigned int )));
 
     connect( _ui->actionStackVizShowDataManager , SIGNAL( triggered( bool )) ,
              _stackViz , SLOT( showDisplayManagerWidget( )));
@@ -2008,7 +2013,7 @@ namespace visimpl
 
   void MainWindow::addGroupControls(
     const std::string& groupName ,
-    neon::IdentifiableWrapper <ParticleClusterComponent> group ,
+    neon::IdentifiableWrapper< ParticleClusterComponent > group ,
     unsigned int currentIndex ,
     unsigned int size ,
     QColor groupColor )
@@ -2841,7 +2846,7 @@ namespace visimpl
     clearGroups( );
     const auto jsonGroups = jsonObj.value( "groups" ).toArray( );
 
-    std::vector < VisualGroup * > groupsList;
+    std::vector< VisualGroup* > groupsList;
     const auto createGroup = [ this ]( const QJsonValue& v )
     {
       const auto o = v.toObject( );
@@ -2983,7 +2988,7 @@ namespace visimpl
 
     auto insertGroup = [ &groupsObjs ](
       const std::string& name ,
-      neon::IdentifiableWrapper <ParticleClusterComponent> g )
+      neon::IdentifiableWrapper< ParticleClusterComponent > g )
     {
       QJsonObject groupObj;
       groupObj.insert( "name" , QString::fromStdString( name ));
