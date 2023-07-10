@@ -28,6 +28,7 @@
 #include <engine/Engine.h>
 #include <visimpl/neon/component/GlobalUpdaterComponent.h>
 #include <visimpl/neon/component/PlayerComponent.h>
+#include <visimpl/neon/component/PerformanceComponent.h>
 
 namespace visimpl
 {

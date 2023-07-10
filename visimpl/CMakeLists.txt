@@ -57,6 +57,7 @@ set(VISIMPL_SOURCES
   neon/component/ParticleClusterComponent.cpp
   neon/component/PlayerComponent.cpp
   neon/component/CameraControllerComponent.cpp
+  neon/component/PerformanceComponent.cpp
 )
 
 set(VISIMPL_HEADERS
@@ -84,6 +85,7 @@ set(VISIMPL_HEADERS
   neon/component/ParticleClusterComponent.h
   neon/component/PlayerComponent.h
   neon/component/CameraControllerComponent.h
+  neon/component/PerformanceComponent.h
 )
 
 include_directories(${CMAKE_CURRENT_BINARY_DIR})

@@ -286,6 +286,7 @@ namespace visimpl
     auto updaterGO = room->newGameObject( );
     updaterGO->setName( "Updater" );
     auto updater = updaterGO->newComponent< GlobalUpdaterComponent >( );
+    //updaterGO->newComponent< PerformanceComponent >( );
 
     auto playerGO = room->newGameObject( );
     playerGO->setName( "Player" );

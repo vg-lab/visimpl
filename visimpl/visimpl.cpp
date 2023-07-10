@@ -50,7 +50,7 @@
 #define GL_MINIMUM_REQUIRED_MINOR 0
 
 constexpr float TEST_TIME = 2.f;
-constexpr int TEST_PARTICLES_NUM = 300; // num particles == TESTPARTICLES^3
+constexpr int TEST_PARTICLES_NUM = 30; // num particles == TESTPARTICLES^3
 
 struct dotSeparator : std::numpunct< char >
 {
