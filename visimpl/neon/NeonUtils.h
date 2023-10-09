@@ -37,7 +37,7 @@ namespace visimpl
 
   struct ParticleVertexData
   {
-    glm::vec3 position;
+    rush::Vec3f position;
 
     static neon::InputDescription getDescription( );
 
@@ -45,7 +45,7 @@ namespace visimpl
 
   struct ParticleInstanceData
   {
-    glm::vec3 position;
+    rush::Vec3f position;
     float timestamp;
 
     static neon::InputDescription getDescription( );

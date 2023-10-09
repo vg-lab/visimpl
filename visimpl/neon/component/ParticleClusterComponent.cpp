@@ -41,8 +41,8 @@ namespace visimpl
     , _gradient( )
     , _sizes( )
   {
-    _gradient.emplace_back( 0.0f , glm::vec4( 1.0f , 0.0f , 0.0f , 1.0f ));
-    _gradient.emplace_back( 1.0f , glm::vec4( 0.4f , 0.0f , 0.0f , 1.0f ));
+    _gradient.emplace_back( 0.0f , rush::Vec4f( 1.0f , 0.0f , 0.0f , 1.0f ));
+    _gradient.emplace_back( 1.0f , rush::Vec4f( 0.4f , 0.0f , 0.0f , 1.0f ));
     _sizes.emplace_back( 0.0f , 50.0f );
     _sizes.emplace_back( 1.0f , 15.0f );
     setGradient( _gradient );
@@ -94,8 +94,8 @@ namespace visimpl
 
     float minLimit = std::numeric_limits< float >::min( );
     float maxLimit = std::numeric_limits< float >::max( );
-    glm::vec3 min( maxLimit , maxLimit , maxLimit );
-    glm::vec3 max( minLimit , minLimit , minLimit );
+    rush::Vec3f min( maxLimit , maxLimit , maxLimit );
+    rush::Vec3f max( minLimit , minLimit , minLimit );
 
     for ( const uint32_t& id: gids )
     {
@@ -122,11 +122,11 @@ namespace visimpl
       auto vec = positions.find( id );
       if ( vec != positions.end( ))
       {
-        glm::vec3 v{ vec->second.x , vec->second.y , vec->second.z };
+        rush::Vec3f v{ vec->second.x , vec->second.y , vec->second.z };
         _model->uploadData( *instanceId , ParticleInstanceData{ v , inf } );
 
-        min = glm::min( min , v );
-        max = glm::max( max , v );
+        min = rush::min( min , v );
+        max = rush::max( max , v );
       }
       else
       {
@@ -140,7 +140,10 @@ namespace visimpl
       unusedIds.pop( );
     }
 
-    _boundingBox = std::make_pair( min , max );
+    _boundingBox = std::make_pair(
+            glm::vec3(min.x(), min.y(), min.z()) ,
+            glm::vec3(max.x(), max.y(), max.z())
+    );
   }
 
   void ParticleClusterComponent::processSpikes(

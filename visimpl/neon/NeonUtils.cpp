@@ -83,8 +83,10 @@ namespace visimpl
 
     auto accumulationFrameBuffer = std::make_shared< neon::SimpleFrameBuffer >(
       app , infos , false );
-    accumulationFrameBuffer->setClearColor( 0 , glm::vec4( 0.0f ));
-    accumulationFrameBuffer->setClearColor( 1 , glm::vec4( 1.0f ));
+    accumulationFrameBuffer->setClearColor(
+      0 , rush::Vec4f( 0.0f , 0.0f , 0.0f , 0.0f ));
+    accumulationFrameBuffer->setClearColor(
+      1 , rush::Vec4f( 1.0f , 1.0f , 1.0f , 1.0f ));
 
     render->addRenderPass( std::make_shared< neon::DefaultRenderPassStrategy >(
       accumulationFrameBuffer ));
@@ -279,7 +281,7 @@ namespace visimpl
 
   NeonGameObjects initGameObjects( neon::Room* room )
   {
-    room->getCamera( ).lookAt( glm::vec3( 0 , 0 , 1 ));
+    room->getCamera( ).lookAt( rush::Vec3f( 0.0f , 0.0f , 1.0f ));
     auto f = room->getCamera( ).getFrustum( );
     room->getCamera( ).setFrustum( f.withNear( 10 ).withFar( 100000 ));
 

@@ -24,113 +24,100 @@
 
 #include "CameraControllerComponent.h"
 
-namespace visimpl
-{
+namespace visimpl {
 
-  void CameraControllerComponent::refreshCamera( )
-  {
-    auto& camera = getGameObject( )->getRoom( )->getCamera( );
-    camera.setRotation(
-      glm::angleAxis( _rotation.x , glm::vec3( 1 , 0 , 0 )) *
-      glm::angleAxis( _rotation.y , glm::vec3( 0 , 1 , 0 )));
+    void CameraControllerComponent::refreshCamera() {
+        auto& camera = getGameObject()->getRoom()->getCamera();
 
-    auto direction = -camera.getForward( );
-    camera.setPosition( direction * _radius );
-  }
+        camera.setRotation(
+                rush::Quatf::angleAxis(_rotation.y(), {0.0f, 1.0f, 0.0f}) *
+                rush::Quatf::angleAxis(_rotation.x(), {1.0f, 0.0f, 0.0f}));
 
-  CameraControllerComponent::CameraControllerComponent( )
-    :
-    _rotation( 0.0f )
-    , _angularVelocity( 0.0f )
-    , _radius( 2500 )
-    , _radiusVelocity( 0.0f )
-    , _dragging( false )
-  {
-  }
-
-  void CameraControllerComponent::onStart( )
-  {
-    refreshCamera( );
-  }
-
-  void CameraControllerComponent::onUpdate( float deltaTime )
-  {
-    if ( _dragging ) {
-      _angularVelocity = glm::vec2(0.0f); // Reset when not moving.
-      return;
-    }
-    bool refresh = false;
-
-
-    if ( std::abs( _angularVelocity.x ) > 0.01f ||
-         std::abs( _angularVelocity.y ) > 0.01f )
-    {
-      // Damping force
-      constexpr float D = 10.0f;
-      auto force = -D * _angularVelocity;
-
-      // Symplectic Euler integration!
-      _angularVelocity += force * deltaTime;
-      _rotation += _angularVelocity * deltaTime;
-      _rotation.x = std::clamp( _rotation.x , - (float)M_PI_2 + 0.0001f ,
-                                (float)M_PI_2 - 0.0001f );
-      refresh = true;
+        auto direction = -camera.getForward();
+        camera.setPosition(direction * _radius);
     }
 
-    if ( std::abs( _radiusVelocity ) > 0.001f )
-    {
-      // Damping force
-      constexpr float D = 10.0f;
-      auto force = -D * _radiusVelocity;
-
-      // Symplectic Euler integration!
-      _radiusVelocity += force * deltaTime;
-      _radius += _radiusVelocity * deltaTime;
-      if ( _radius < 10.0f )
-      {
-        _radius = 10.0f;
-        _radiusVelocity = 0.0f;
-      }
-
-      refresh = true;
+    CameraControllerComponent::CameraControllerComponent()
+            :
+            _rotation(0.0f), _angularVelocity(0.0f), _radius(2500),
+            _radiusVelocity(0.0f), _dragging(false) {
     }
 
-    if ( refresh )
-    {
-      refreshCamera( );
+    void CameraControllerComponent::onStart() {
+        refreshCamera();
     }
-  }
 
-  void CameraControllerComponent::onCursorMove(
-    const neon::CursorMoveEvent& event )
-  {
-    constexpr float SCALE = 0.01f;
-    if ( !_dragging ) return;
+    void CameraControllerComponent::onUpdate(float deltaTime) {
+        if (_dragging) {
+            _angularVelocity = rush::Vec2f(0.0f,
+                                           0.0f); // Reset when not moving.
+            return;
+        }
+        bool refresh = false;
 
-    glm::vec2 delta = { static_cast<float>(event.delta.y * SCALE) ,
-                        static_cast<float>(event.delta.x * SCALE) };
 
-    _rotation += delta;
-    _rotation.x = std::clamp( _rotation.x , -(float)M_PI_2 + 0.0001f ,
-                              (float)M_PI_2 - 0.0001f );
+        if (std::abs(_angularVelocity.x()) > 0.01f ||
+            std::abs(_angularVelocity.y()) > 0.01f) {
+            // Damping force
+            constexpr float D = 10.0f;
+            auto force = -D * _angularVelocity;
 
-    _angularVelocity = delta / getApplication()
-      ->getCurrentFrameInformation().currentDeltaTime;
-    refreshCamera( );
-  }
+            // Symplectic Euler integration!
+            _angularVelocity += force * deltaTime;
+            _rotation += _angularVelocity * deltaTime;
+            _rotation.x() = std::clamp(_rotation.x(),
+                                       -(float) M_PI_2 + 0.0001f,
+                                       (float) M_PI_2 - 0.0001f);
+            refresh = true;
+        }
 
-  void CameraControllerComponent::onMouseButton(
-    const neon::MouseButtonEvent& event )
-  {
-    if ( event.button == neon::MouseButton::BUTTON_PRIMARY )
-    {
-      _dragging = event.action == neon::KeyboardAction::PRESS;
+        if (std::abs(_radiusVelocity) > 0.001f) {
+            // Damping force
+            constexpr float D = 10.0f;
+            auto force = -D * _radiusVelocity;
+
+            // Symplectic Euler integration!
+            _radiusVelocity += force * deltaTime;
+            _radius += _radiusVelocity * deltaTime;
+            if (_radius < 10.0f) {
+                _radius = 10.0f;
+                _radiusVelocity = 0.0f;
+            }
+
+            refresh = true;
+        }
+
+        if (refresh) {
+            refreshCamera();
+        }
     }
-  }
 
-  void CameraControllerComponent::onScroll( const neon::ScrollEvent& event )
-  {
-    constexpr float SCALE = 100.0f;
-    _radiusVelocity -= event.delta.y * SCALE;
-  }
+    void CameraControllerComponent::onCursorMove(
+            const neon::CursorMoveEvent& event) {
+        constexpr float SCALE = -0.01f;
+        if (!_dragging) return;
+
+        rush::Vec2f delta = {static_cast<float>(event.delta.y() * SCALE),
+                             static_cast<float>(event.delta.x() * SCALE)};
+
+        _rotation += delta;
+        _rotation.x() = std::clamp(_rotation.x(), -(float) M_PI_2 + 0.0001f,
+                                   (float) M_PI_2 - 0.0001f);
+
+        _angularVelocity = delta / getApplication()
+                ->getCurrentFrameInformation().currentDeltaTime;
+        refreshCamera();
+    }
+
+    void CameraControllerComponent::onMouseButton(
+            const neon::MouseButtonEvent& event) {
+        if (event.button == neon::MouseButton::BUTTON_PRIMARY) {
+            _dragging = event.action == neon::KeyboardAction::PRESS;
+        }
+    }
+
+    void CameraControllerComponent::onScroll(const neon::ScrollEvent& event) {
+        constexpr float SCALE = 100.0f;
+        _radiusVelocity -= event.delta.y() * SCALE;
+    }
 }

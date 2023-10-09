@@ -34,8 +34,8 @@ namespace visimpl
   {
 
 
-    glm::vec2 _rotation;
-    glm::vec2 _angularVelocity;
+    rush::Vec2f _rotation;
+    rush::Vec2f _angularVelocity;
     float _radius;
     float _radiusVelocity;
     bool _dragging;

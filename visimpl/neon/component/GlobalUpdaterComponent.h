@@ -40,9 +40,9 @@ namespace visimpl
 
     struct GlobalData
     {
-      glm::mat4 view;
-      glm::mat4 projection;
-      glm::mat4 viewProjection;
+      rush::Mat4f view;
+      rush::Mat4f projection;
+      rush::Mat4f viewProjection;
       float time;
       float decay;
     };
