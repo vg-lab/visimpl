@@ -31,19 +31,17 @@ set(VISIMPL_SOURCES
   ${PROJECT_BINARY_DIR}/src/visimpl/version.cpp
 
   visimpl.cpp
-
   visimpl.ui
   resources.qrc
-
   MainWindow.cpp
   OpenGLWidget.cpp
-
   VisualGroup.cpp
-
   SelectionManagerWidget.cpp
   SubsetImporter.cpp
-
   GlewInitializer.cpp
+  Dialogs.cpp
+  ViSimplModel.cpp
+  EventContainer.cpp
 
   particlelab/NeuronParticle.cpp
   particlelab/StaticGradientModel.cpp
@@ -52,25 +50,27 @@ set(VISIMPL_SOURCES
 
 
   neon/NeonUtils.cpp
+  neon/NeonModel.cpp
   neon/ParticleDomainManager.cpp
   neon/component/GlobalUpdaterComponent.cpp
   neon/component/ParticleClusterComponent.cpp
   neon/component/PlayerComponent.cpp
   neon/component/CameraControllerComponent.cpp
   neon/component/PerformanceComponent.cpp
+  neon/component/EventContainerComponent.cpp
 )
 
 set(VISIMPL_HEADERS
   ${PROJECT_BINARY_DIR}/include/visimpl/version.h
   OpenGLWidget.h
   MainWindow.h
-
   VisualGroup.h
-
   SelectionManagerWidget.h
   SubsetImporter.h
-
   GlewInitializer.h
+  Dialogs.h
+  ViSimplModel.h
+  EventContainer.h
 
   particlelab/ParticleLabShaders.h
   particlelab/NeuronParticle.h
@@ -80,12 +80,14 @@ set(VISIMPL_HEADERS
 
 
   neon/NeonUtils.h
+  neon/NeonModel.h
   neon/ParticleDomainManager.h
   neon/component/GlobalUpdaterComponent.h
   neon/component/ParticleClusterComponent.h
   neon/component/PlayerComponent.h
   neon/component/CameraControllerComponent.h
   neon/component/PerformanceComponent.h
+  neon/component/EventContainerComponent.h
 )
 
 include_directories(${CMAKE_CURRENT_BINARY_DIR})

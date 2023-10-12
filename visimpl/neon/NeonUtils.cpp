@@ -27,11 +27,14 @@
 #include <utility>
 
 #include <util/component/CameraMovementComponent.h>
+#include <util/component/DebugOverlayComponent.h>
 #include <util/DeferredUtils.h>
 
 #include <visimpl/neon/component/GlobalUpdaterComponent.h>
 #include <visimpl/neon/component/ParticleClusterComponent.h>
 #include <visimpl/neon/component/CameraControllerComponent.h>
+#include <visimpl/neon/component/EventContainerComponent.h>
+#include <visimpl/neon/component/PlayerComponent.h>
 
 #include <visimpl/OpenGLWidget.h>
 
@@ -60,9 +63,14 @@ namespace visimpl
     return result.getResult( );
   }
 
-  std::shared_ptr< neon::Room > initVisimplRender(
-    neon::Application* app , OpenGLWidget* openGL )
+  NeonModel initVisimplRender(
+    neon::Application* app ,
+    OpenGLWidget* openGL ,
+    ViSimplModel& visimpl )
   {
+
+    NeonModel model;
+
     std::vector< neon::ShaderUniformBinding > globalBindings = {
       { neon::UniformBindingType::BUFFER ,
         sizeof( GlobalUpdaterComponent::GlobalData ) } ,
@@ -94,13 +102,14 @@ namespace visimpl
 
     auto swapFrameBuffer = std::make_shared< neon::QTSwapChainFrameBuffer >(
       app );
+    model.screenFrameBuffer = swapFrameBuffer;
 
     render->addRenderPass(
       std::make_shared< neon::DefaultRenderPassStrategy >( swapFrameBuffer ));
 
     auto room = std::make_shared< neon::Room >( app );
     app->setRoom( room );
-
+    model.room = room;
 
     auto material = createParticleMaterial( app , accumulationFrameBuffer );
     auto screenMaterial = createScreenMaterial(
@@ -116,11 +125,11 @@ namespace visimpl
                              neon::AssetStorageMode::PERMANENT );
     app->getAssets( ).store( screenModel , neon::AssetStorageMode::PERMANENT );
 
-    auto gameObjects = initGameObjects( room.get( ));
+    initGameObjects( room.get( ) , visimpl , model );
 
     openGL->initNeonData( room.get( ) , accumulationFrameBuffer ,
-                          swapFrameBuffer , gameObjects );
-    return room;
+                          swapFrameBuffer , model );
+    return model;
   }
 
 
@@ -279,7 +288,9 @@ namespace visimpl
     return description;
   }
 
-  NeonGameObjects initGameObjects( neon::Room* room )
+  void initGameObjects( neon::Room* room ,
+                        ViSimplModel& visimpl ,
+                        NeonModel& model )
   {
     room->getCamera( ).lookAt( rush::Vec3f( 0.0f , 0.0f , 1.0f ));
     auto f = room->getCamera( ).getFrustum( );
@@ -288,11 +299,16 @@ namespace visimpl
     auto updaterGO = room->newGameObject( );
     updaterGO->setName( "Updater" );
     auto updater = updaterGO->newComponent< GlobalUpdaterComponent >( );
-    //updaterGO->newComponent< PerformanceComponent >( );
+    updaterGO->newComponent< PerformanceComponent >( );
+    updaterGO->newComponent< neon::DebugOverlayComponent >( true , 100 );
+    model.globalUpdater = updater;
 
     auto playerGO = room->newGameObject( );
     playerGO->setName( "Player" );
     auto player = playerGO->newComponent< PlayerComponent >( );
+    auto events = playerGO->newComponent< EventContainerComponent >( visimpl );
+    model.player = player;
+    model.eventContainer = events;
 
     auto movementGO = room->newGameObject( );
     movementGO->setName( "Movement" );
@@ -307,6 +323,5 @@ namespace visimpl
       testGO->newComponent< neon::GraphicComponent >( screenModel.value( ));
     }
 
-    return { updater , player };
   }
 }

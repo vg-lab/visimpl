@@ -61,6 +61,8 @@ namespace visimpl
 
   };
 
+  REGISTER_COMPONENT( GlobalUpdaterComponent , "Global Updater" )
+
 }
 
 

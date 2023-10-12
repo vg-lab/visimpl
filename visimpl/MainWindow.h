@@ -46,6 +46,9 @@
 // C++
 #include <memory>
 
+#include <visimpl/ViSimplModel.h>
+#include <visimpl/neon/NeonUtils.h>
+
 class Recorder;
 
 class QDockWidget;
@@ -95,9 +98,7 @@ namespace visimpl
   Q_OBJECT
 
   public:
-    explicit MainWindow(
-      QWidget* parent = nullptr ,
-      bool updateOnIdle = true );
+    explicit MainWindow( QWidget* parent = nullptr );
 
     virtual ~MainWindow( void );
 
@@ -348,7 +349,7 @@ namespace visimpl
     /** \brief Updates the color of the clipping planes color button.
      *
      */
-    void changePlanesColor( const QColor& );
+    void onPlanesColorChange( const rush::Vec4f& color );
 
   protected:
 
@@ -408,6 +409,8 @@ namespace visimpl
 
 
     Ui::MainWindow* _ui;
+
+    ViSimplModel _model;
 
     QString _lastOpenedNetworkFileName;
     QString _lastOpenedActivityFileName;
@@ -511,7 +514,7 @@ namespace visimpl
     // Neon
     QVulkanInstance _vulkanInstance;
     std::unique_ptr< neon::Application > _neonApplication;
-    std::shared_ptr< neon::Room > _room;
+    NeonModel _neon;
 
   };
 } // namespace visimpl

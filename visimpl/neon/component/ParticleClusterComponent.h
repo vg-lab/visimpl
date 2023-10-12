@@ -59,7 +59,7 @@ namespace visimpl
 
   public:
 
-    explicit ParticleClusterComponent(
+    ParticleClusterComponent(
       neon::Application* application ,
       std::shared_ptr< neon::Material > material );
 
@@ -125,6 +125,8 @@ namespace visimpl
     }
 
   };
+
+  REGISTER_COMPONENT( ParticleClusterComponent , "Particle Cluster" );
 
 }
 

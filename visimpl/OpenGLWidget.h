@@ -70,7 +70,7 @@ struct streamDotSeparator : std::numpunct< char >
 namespace visimpl
 {
 
-  class NeonGameObjects;
+  struct NeonModel;
 
   /** \class CameraPosition
    * \brief Implements a structure to serialize and store camera positions.
@@ -211,8 +211,6 @@ namespace visimpl
 
     const tGidPosMap& getGidPositions( ) const;
 
-    void idleUpdate( bool idleUpdate_ = true );
-
     TPlaybackMode playbackMode( void );
 
     void playbackMode( TPlaybackMode mode );
@@ -230,10 +228,6 @@ namespace visimpl
     ParticleDomainManager* domainManager( void );
 
     void SetAlphaBlendingAccumulative( bool accumulative = true );
-
-    void subsetEventsManager( simil::SubsetEventManager* manager );
-
-    simil::SubsetEventManager* subsetEventsManager( void );
 
     const scoop::ColorPalette& colorPalette( void );
 
@@ -317,12 +311,6 @@ namespace visimpl
 
     QColor clippingPlanesColor( void );
 
-    void changeClearColor( void );
-
-    void toggleUpdateOnIdle( void );
-
-    void toggleShowFPS( void );
-
     void toggleWireframe( void );
 
     void Play( void );
@@ -373,7 +361,7 @@ namespace visimpl
       neon::Room* room ,
       std::shared_ptr< neon::FrameBuffer > blend ,
       std::shared_ptr< neon::FrameBuffer > swap ,
-      NeonGameObjects& gameObjects);
+      NeonModel& gameObjects );
 
   protected:
     void _resolveFlagsOperations( void );
@@ -398,9 +386,7 @@ namespace visimpl
 
     void _backtraceSimulation( void );
 
-    void _initRenderToTexture( void );
-
-    void _configureSimulationFrame( void );
+      void _configureSimulationFrame( void );
 
     void _configureStepByStepFrame( double elapsedRenderTimeMilliseconds );
 
@@ -420,13 +406,9 @@ namespace visimpl
 
     bool _updateData( bool force = false );
 
-    void _createEventLabels( void );
-
     void _updateEventLabelsVisibility( void );
 
     std::vector< bool > _activeEventsAt( float time );
-
-    virtual void initializeGL( void );
 
     virtual void paintGL( void );
 
@@ -482,7 +464,6 @@ namespace visimpl
     bool _rotation;
     bool _translation;
 
-    bool _idleUpdate;
     bool _paint;
 
     QColor _currentClearColor;

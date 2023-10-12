@@ -30,6 +30,9 @@
 #include <visimpl/neon/component/PlayerComponent.h>
 #include <visimpl/neon/component/PerformanceComponent.h>
 
+#include <visimpl/ViSimplModel.h>
+#include <visimpl/neon/NeonModel.h>
+
 namespace visimpl
 {
 
@@ -52,19 +55,15 @@ namespace visimpl
 
   };
 
-  struct NeonGameObjects {
-    neon::IdentifiableWrapper<GlobalUpdaterComponent> globalUpdater;
-    neon::IdentifiableWrapper<PlayerComponent> player;
-  };
-
   std::shared_ptr< neon::ShaderProgram >
   createShader( neon::Application* application ,
                 const std::string& name ,
                 const std::string& vert ,
                 const std::string& frag );
 
-  std::shared_ptr< neon::Room > initVisimplRender( neon::Application* app ,
-                                                   OpenGLWidget* openGL );
+  NeonModel initVisimplRender( neon::Application* app ,
+                               OpenGLWidget* openGL ,
+                               ViSimplModel& visimpl );
 
   std::shared_ptr< neon::Material >
   createParticleMaterial( neon::Application* app ,
@@ -88,7 +87,9 @@ namespace visimpl
                      const std::shared_ptr< neon::Material >& material );
 
 
-  NeonGameObjects initGameObjects( neon::Room* room );
+  void initGameObjects( neon::Room* room ,
+                        ViSimplModel& visimpl ,
+                        NeonModel& model );
 
 }
 

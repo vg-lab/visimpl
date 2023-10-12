@@ -27,32 +27,47 @@
 
 #include <engine/Engine.h>
 
-class PerformanceComponent : public neon::Component
+namespace visimpl
 {
 
-  std::vector< float > _delays = { };
-
-  template< typename It >
-  static float average( It begin , It end )
+  class PerformanceComponent : public neon::Component
   {
-    float average = 0.0f;
-    float i = 0;
-    for ( auto it = begin; it != end; ++it )
+
+    static constexpr float UPDATE_DELAY = 1.0f;
+
+    std::list< float > _delays = { };
+    float _average = 0.0f;
+    float _average10 = 0.0f;
+    float _average1 = 0.0f;
+
+    float _timeBeforeUpdate = UPDATE_DELAY;
+
+    template< typename It >
+    static float average( It begin , size_t count )
     {
-      average += *it;
-      i += 1.0f;
+      float average = 0.0f;
+      float i = 0;
+      for ( auto it = begin; count > 0; ++it , --count )
+      {
+        average += *it;
+        i += 1.0f;
+      }
+      average /= i;
+      return average;
     }
-    average /= i;
-    return average;
-  }
 
-public:
+    void computeAverages( );
 
-  void onUpdate( float deltaTime ) override;
+  public:
 
-  void onKey(const neon::KeyboardEvent &event) override;
+    void onUpdate( float deltaTime ) override;
 
-};
+    void onKey( const neon::KeyboardEvent& event ) override;
 
+  };
+
+  REGISTER_COMPONENT( PerformanceComponent , "Performance" );
+
+}
 
 #endif //VISIMPL_PERFORMANCECOMPONENT_H

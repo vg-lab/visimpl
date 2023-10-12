@@ -30,6 +30,8 @@ set(SUMRICE_PUBLIC_HEADERS
   CloseDataDialog.h
   ColorInterpolator.h
   ReconnectRESTDialog.h
+  Property.h
+  StackLayout.h
 )
 
 set(SUMRICE_HEADERS
@@ -56,6 +58,7 @@ set(SUMRICE_SOURCES
   CloseDataDialog.cpp
   ColorInterpolator.cpp
   ReconnectRESTDialog.cpp
+  StackLayout.cpp
 )
 
 set(SUMRICE_LINK_LIBRARIES

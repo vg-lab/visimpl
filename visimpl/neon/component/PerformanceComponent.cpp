@@ -23,40 +23,59 @@
 //
 
 #include "PerformanceComponent.h"
+#include <set>
 
-void PerformanceComponent::onUpdate( float )
+namespace visimpl
 {
-  auto info = getApplication( )->getCurrentFrameInformation( );
-  _delays.push_back( info.lastFrameProcessTime );
-}
 
-void PerformanceComponent::onKey( const neon::KeyboardEvent& event )
-{
-  if ( event.key == neon::KeyboardKey::R &&
-       event.action == neon::KeyboardAction::PRESS )
+  void PerformanceComponent::onUpdate( float delta )
   {
-    std::cout << "Performance reset!" << std::endl;
-    _delays.clear( );
+    auto info = getApplication( )->getCurrentFrameInformation( );
+    _delays.push_back( info.lastFrameProcessTime );
+    if ( _delays.size( ) > 1000 )
+    {
+      _delays.pop_front( );
+    }
+
+    _timeBeforeUpdate -= delta;
+    if ( _timeBeforeUpdate <= 0.0f )
+    {
+      _timeBeforeUpdate = UPDATE_DELAY;
+      computeAverages( );
+    }
+
+    ImGui::Begin( "Performance" );
+    ImGui::Text( "Press 'R' to reset" );
+
+    ImGui::Text( "Average 100%%: %.2f FPS" , 1.0f / _average );
+    ImGui::Text( "Average 10%%: %.2f FPS" , 1.0f / _average10 );
+    ImGui::Text( "Average 1%%: %.2f FPS" , 1.0f / _average1 );
+
+    ImGui::End( );
   }
 
-  if ( event.key == neon::KeyboardKey::P &&
-       event.action == neon::KeyboardAction::PRESS )
+  void PerformanceComponent::computeAverages( )
   {
-    std::sort( _delays.begin( ) , _delays.end( ) , std::greater<>( ));
+    std::set< float , std::greater< >> sorted(
+      _delays.begin( ) , _delays.end( ));
 
     // Total average
-    float avg = average( _delays.cbegin( ) , _delays.cend( ));
+    _average = average( sorted.cbegin( ) , sorted.size( ));
 
     // 10% greater average
-    auto end = _delays.cbegin( ) + _delays.size( ) / 10;
-    float avg10 = average( _delays.cbegin( ) , end );
+    _average10 = average( sorted.cbegin( ) , sorted.size( ) / 10 );
 
     // 1% greater average
-    end = _delays.cbegin( ) + _delays.size( ) / 100;
-    float avg100 = average( _delays.cbegin( ) , end );
-
-    std::cout << avg * 1000.0f << std::endl;
-    std::cout << avg10 * 1000.0f << std::endl;
-    std::cout << avg100 * 1000.0f << std::endl;
+    _average1 = average( sorted.cbegin( ) , sorted.size( ) / 100 );
   }
+
+  void PerformanceComponent::onKey( const neon::KeyboardEvent& event )
+  {
+    if ( event.key == neon::KeyboardKey::R &&
+         event.action == neon::KeyboardAction::PRESS )
+    {
+      _delays.clear( );
+    }
+  }
+
 }

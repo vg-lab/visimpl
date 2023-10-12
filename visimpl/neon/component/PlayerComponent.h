@@ -74,6 +74,9 @@ namespace visimpl
     void restart( );
 
   };
+
+  REGISTER_COMPONENT( PlayerComponent , "Player" );
+
 }
 
 #endif //VISIMPL_PLAYERCOMPONENT_H

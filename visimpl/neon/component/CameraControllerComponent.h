@@ -45,6 +45,7 @@ namespace visimpl
   public:
 
     CameraControllerComponent( );
+
     void onStart( ) override;
 
     void onUpdate( float deltaTime ) override;
@@ -56,6 +57,8 @@ namespace visimpl
     void onScroll( const neon::ScrollEvent& event ) override;
 
   };
+
+  REGISTER_COMPONENT( CameraControllerComponent , "Camera Controller" );
 }
 
 #endif //VISIMPL_CAMERACONTROLLERCOMPONENT_H

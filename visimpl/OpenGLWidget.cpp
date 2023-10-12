@@ -110,7 +110,6 @@ namespace visimpl
     , _mouseY( 0 )
     , _rotation( false )
     , _translation( false )
-    , _idleUpdate( true )
     , _paint( false )
     , _currentClearColor( 20 , 20 , 20 , 255 )
     , _particleSystemInitialized( false )
@@ -259,126 +258,7 @@ namespace visimpl
     delete _player;
   }
 
-  void OpenGLWidget::initializeGL( void )
-  {
-    _gl.initializeOpenGLFunctions( );
-
-    auto* logger = new QOpenGLDebugLogger( this );
-    logger->initialize( );
-
-    connect(
-      logger , &QOpenGLDebugLogger::messageLogged ,
-      [ ]( const QOpenGLDebugMessage& message )
-      {
-        if ( message.severity( ) <= QOpenGLDebugMessage::MediumSeverity )
-          qDebug( ) << message;
-      }
-    );
-
-    logger->startLogging( );
-
-    glEnable( GL_DEPTH_TEST );
-    glClearColor( float( _currentClearColor.red( )) / 255.0f ,
-                  float( _currentClearColor.green( )) / 255.0f ,
-                  float( _currentClearColor.blue( )) / 255.0f ,
-                  float( _currentClearColor.alpha( )) / 255.0f );
-    glPolygonMode( GL_FRONT_AND_BACK , GL_FILL );
-    glEnable( GL_CULL_FACE );
-
-    _then = std::chrono::system_clock::now( );
-    _lastFrame = std::chrono::system_clock::now( );
-
-    QOpenGLWidget::initializeGL( );
-    visimpl::GlewInitializer::init( );
-
-    const GLubyte* vendor = glGetString( GL_VENDOR ); // Returns the vendor
-    const GLubyte* renderer = glGetString(
-      GL_RENDERER ); // Returns a hint to the model
-    const GLubyte* version = glGetString( GL_VERSION );
-    const GLubyte* shadingVer = glGetString( GL_SHADING_LANGUAGE_VERSION );
-
-    _screenPlaneShader = new reto::ShaderProgram( );
-    _screenPlaneShader->loadVertexShaderFromText( SHADER_SCREEN_VERTEX );
-    _screenPlaneShader->loadFragmentShaderFromText( SHADER_SCREEN_FRAGMENT );
-    _screenPlaneShader->create( );
-    _screenPlaneShader->link( );
-    _screenPlaneShader->autocatching( true );
-    _screenPlaneShader->use( );
-    _screenPlaneShader->sendUniformi( "accumulation" , 0 );
-    _screenPlaneShader->sendUniformi( "reveal" , 1 );
-
-
-    std::cout << "OpenGL Hardware: " << vendor << " (" << renderer << ")"
-              << std::endl;
-    std::cout << "OpenGL Version: " << version << " (shading ver. "
-              << shadingVer << ")" << std::endl;
-  }
-
-  void OpenGLWidget::_initRenderToTexture( void )
-  {
-
-    // Generate the OIR framebuffer
-
-    _gl.glGenFramebuffers( 1 , &_weightFrameBuffer );
-    _gl.glBindFramebuffer( GL_FRAMEBUFFER , _weightFrameBuffer );
-
-    glGenTextures( 1 , &_accumulationTexture );
-    glBindTexture( GL_TEXTURE_2D , _accumulationTexture );
-    glTexImage2D( GL_TEXTURE_2D , 0 , GL_RGBA32F , width( ) , height( ) , 0 ,
-                  GL_RGBA , GL_FLOAT , nullptr );
-    glTexParameteri( GL_TEXTURE_2D , GL_TEXTURE_MIN_FILTER , GL_LINEAR );
-    glTexParameteri( GL_TEXTURE_2D , GL_TEXTURE_MAG_FILTER , GL_LINEAR );
-
-    glGenTextures( 1 , &_revealTexture );
-    glBindTexture( GL_TEXTURE_2D , _revealTexture );
-    glTexImage2D( GL_TEXTURE_2D , 0 , GL_R8 , width( ) , height( ) , 0 ,
-                  GL_RED , GL_FLOAT , nullptr );
-    glTexParameteri( GL_TEXTURE_2D , GL_TEXTURE_MIN_FILTER , GL_LINEAR );
-    glTexParameteri( GL_TEXTURE_2D , GL_TEXTURE_MAG_FILTER , GL_LINEAR );
-
-    _gl.glFramebufferTexture2D( GL_FRAMEBUFFER , GL_COLOR_ATTACHMENT0 ,
-                                GL_TEXTURE_2D , _accumulationTexture , 0 );
-    _gl.glFramebufferTexture2D( GL_FRAMEBUFFER , GL_COLOR_ATTACHMENT1 ,
-                                GL_TEXTURE_2D , _revealTexture , 0 );
-
-    const GLenum transparentDrawBuffers[] = { GL_COLOR_ATTACHMENT0 ,
-                                              GL_COLOR_ATTACHMENT1 };
-    _gl.glDrawBuffers( 2 , transparentDrawBuffers );
-
-    if ( _gl.glCheckFramebufferStatus( GL_FRAMEBUFFER ) !=
-         GL_FRAMEBUFFER_COMPLETE )
-      std::cerr << "ERROR::FRAMEBUFFER:: Framebuffer is not complete!"
-                << std::endl;
-
-    _gl.glBindFramebuffer( GL_FRAMEBUFFER , defaultFramebufferObject( ));
-
-    float quadVertices[] = {
-      // positions
-      -1.0f , -1.0f , 0.0f ,
-      1.0f , -1.0f , 0.0f ,
-      1.0f , 1.0f , 0.0f ,
-
-      1.0f , 1.0f , 0.0f ,
-      -1.0f , 1.0f , 0.0f ,
-      -1.0f , -1.0f , 0.0f
-    };
-
-    // quad VAO
-    unsigned int quadVBO;
-    _gl.glGenVertexArrays( 1 , &_quadVAO );
-    _gl.glGenBuffers( 1 , &quadVBO );
-    _gl.glBindVertexArray( _quadVAO );
-    _gl.glBindBuffer( GL_ARRAY_BUFFER , quadVBO );
-    _gl.glBufferData( GL_ARRAY_BUFFER , sizeof( quadVertices ) , quadVertices ,
-                      GL_STATIC_DRAW );
-    _gl.glEnableVertexAttribArray( 0 );
-    _gl.glVertexAttribPointer( 0 , 3 , GL_FLOAT , GL_FALSE ,
-                               3 * sizeof( float ) ,
-                               ( void* ) 0 );
-    _gl.glBindVertexArray( 0 );
-  }
-
-  void OpenGLWidget::_configureSimulationFrame( void )
+    void OpenGLWidget::_configureSimulationFrame( void )
   {
     if ( !_player || !_player->isPlaying( ))
       return;
@@ -601,6 +481,7 @@ namespace visimpl
 
   void OpenGLWidget::paintGL( void )
   {
+      return;
     std::chrono::time_point< std::chrono::system_clock > now =
       std::chrono::system_clock::now( );
 
@@ -765,7 +646,7 @@ namespace visimpl
       _frameCount = 0;
     }
 
-    if ( _idleUpdate && _player )
+    if ( _player )
       update( );
   }
 
@@ -1551,52 +1432,6 @@ namespace visimpl
     }
   }
 
-  void OpenGLWidget::changeClearColor( void )
-  {
-    const auto color = QColorDialog::getColor( _currentClearColor ,
-                                               parentWidget( ) ,
-                                               "Choose new background color" ,
-                                               QColorDialog::DontUseNativeDialog );
-
-    if ( color.isValid( ))
-    {
-      _currentClearColor = color;
-
-      makeCurrent( );
-      glClearColor( float( _currentClearColor.red( )) / 255.0f ,
-                    float( _currentClearColor.green( )) / 255.0f ,
-                    float( _currentClearColor.blue( )) / 255.0f ,
-                    float( _currentClearColor.alpha( )) / 255.0f );
-
-      const QColor inverseColor{ 255 - _currentClearColor.red( ) ,
-                                 255 - _currentClearColor.green( ) ,
-                                 255 - _currentClearColor.blue( ) ,
-                                 255 };
-
-      clippingPlanesColor( inverseColor );
-
-      update( );
-    }
-  }
-
-  void OpenGLWidget::toggleUpdateOnIdle( void )
-  {
-    _idleUpdate = !_idleUpdate;
-
-    if ( _idleUpdate && _player )
-      update( );
-  }
-
-  void OpenGLWidget::toggleShowFPS( void )
-  {
-    _showFps = !_showFps;
-
-    _fpsLabel->setVisible( _showFps );
-
-    if ( _idleUpdate && _player )
-      update( );
-  }
-
   void OpenGLWidget::toggleWireframe( void )
   {
     makeCurrent( );
@@ -1616,11 +1451,6 @@ namespace visimpl
     }
 
     update( );
-  }
-
-  void OpenGLWidget::idleUpdate( bool idleUpdate_ )
-  {
-    _idleUpdate = idleUpdate_;
   }
 
   TPlaybackMode OpenGLWidget::playbackMode( void )
@@ -1662,92 +1492,9 @@ namespace visimpl
     return _domainManager.get( );
   }
 
-  void OpenGLWidget::subsetEventsManager( simil::SubsetEventManager* manager )
-  {
-    _subsetEvents = manager;
-
-    if ( manager ) _createEventLabels( );
-
-    update( );
-  }
-
-  simil::SubsetEventManager* OpenGLWidget::subsetEventsManager( void )
-  {
-    return _subsetEvents;
-  }
-
   const scoop::ColorPalette& OpenGLWidget::colorPalette( void )
   {
     return _colorPalette;
-  }
-
-  void OpenGLWidget::_createEventLabels( void )
-  {
-    const auto& eventNames = _subsetEvents->eventNames( );
-
-    if ( eventNames.empty( ))
-      return;
-
-    for ( auto& label: _eventLabels )
-    {
-      _eventLabelsLayout->removeWidget( label.upperWidget );
-
-      delete ( label.colorLabel );
-      delete ( label.label );
-      delete ( label.upperWidget );
-    }
-
-    _eventLabels.clear( );
-    _eventsActivation.clear( );
-
-    const float totalTime = _player->endTime( ) - _player->startTime( );
-    const auto& colors = _colorPalette.colors( );
-
-    unsigned int row = 0;
-    auto insertEvents = [ &row , &totalTime , &colors , this ](
-      const std::string& eventName )
-    {
-      QPixmap pixmap{ 20 , 20 };
-      pixmap.fill( colors[ row ].name( ));
-      auto colorLabel = new QLabel( );
-      colorLabel->setPixmap( pixmap );
-
-      QLabel* label = new QLabel( );
-      label->setMaximumSize( 100 , 50 );
-      label->setTextFormat( Qt::RichText );
-      label->setStyleSheet(
-        "QLabel { background-color : #333;"
-        "color : white;"
-        "padding: 3px;"
-        "margin: 10px;"
-        " border-radius: 10px;}" );
-
-      label->setText( QString::fromStdString( eventName ));
-
-      auto container = new QWidget( );
-      auto labelLayout = new QHBoxLayout( );
-
-      labelLayout->addWidget( colorLabel );
-      labelLayout->addWidget( label );
-      container->setLayout( labelLayout );
-
-      EventLabel eventObj;
-      eventObj.colorLabel = colorLabel;
-      eventObj.label = label;
-      eventObj.upperWidget = container;
-
-      _eventLabels.push_back( eventObj );
-
-      _eventLabelsLayout->addWidget( container , row , 10 , 2 , 1 );
-
-      const auto activity = _subsetEvents->eventActivity( eventName ,
-                                                          _deltaEvents ,
-                                                          totalTime );
-      _eventsActivation.push_back( activity );
-
-      ++row;
-    };
-    std::for_each( eventNames.cbegin( ) , eventNames.cend( ) , insertEvents );
   }
 
   void OpenGLWidget::Play( void )
@@ -1935,7 +1682,7 @@ namespace visimpl
     neon::Room* room ,
     std::shared_ptr< neon::FrameBuffer > blend ,
     std::shared_ptr< neon::FrameBuffer > swap ,
-    NeonGameObjects& gameObjects )
+    NeonModel& gameObjects )
   {
     _domainManager = std::make_unique< ParticleDomainManager >(
       room ,

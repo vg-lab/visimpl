@@ -88,8 +88,9 @@
 
 #include <sumrice/sumrice.h>
 #include <vulkan/QTApplication.h>
-
-#include <visimpl/neon/NeonUtils.h>
+#include <visimpl/Dialogs.h>
+#include <visimpl/EventContainer.h>
+#include <visimpl/neon/component/EventContainerComponent.h>
 
 template< class T >
 void ignore( const T& )
@@ -103,15 +104,17 @@ namespace visimpl
 {
   enum toolIndex
   {
+
     T_TOOL_Playback = 0 ,
     T_TOOL_Visual ,
     T_TOOL_Selection ,
     T_TOOL_Inpector
   };
 
-  MainWindow::MainWindow( QWidget* parent_ , bool updateOnIdle )
+  MainWindow::MainWindow( QWidget* parent_ )
     : QMainWindow( parent_ )
     , _ui( new Ui::MainWindow )
+    , _model( )
     , _lastOpenedNetworkFileName( "" )
     , _playIcon( ":/icons/play.svg" )
     , _pauseIcon( ":/icons/pause.svg" )
@@ -188,7 +191,6 @@ namespace visimpl
     connect( recorderAction , SIGNAL( triggered( bool )) ,
              this , SLOT( openRecorder( )));
 
-    _ui->actionUpdateOnIdle->setChecked( updateOnIdle );
     _ui->actionShowFPSOnIdleUpdate->setChecked( false );
 
     _ui->actionShowEventsActivity->setChecked( false );
@@ -221,7 +223,9 @@ namespace visimpl
     window->setInitializationFunction(
       [ this , postInit ]( auto* )
       {
-        _room = initVisimplRender( _neonApplication.get( ) , _openGLWidget );
+        _neon = initVisimplRender( _neonApplication.get( ) ,
+                                   _openGLWidget ,
+                                   _model );
 
 #ifdef VISIMPL_USE_ZEROEQ
 
@@ -255,24 +259,35 @@ namespace visimpl
 
 #endif
 
-        _openGLWidget->idleUpdate( _ui->actionUpdateOnIdle->isChecked( ));
+        connect( _ui->actionBackgroundColor ,
+                 &QAction::triggered ,
+                 this ,
+                 [ this ]( )
+                 { dialog::changeBackgroundColor( this , _model ); } );
 
-        connect( _ui->actionUpdateOnIdle , SIGNAL( triggered( void )) ,
-                 _openGLWidget , SLOT( toggleUpdateOnIdle( void )));
+        connect( &_model.backgroundColor ,
+                 &Property::valueChanged ,
+                 this ,
+                 [ this ]( const Property& p )
+                 { _neon.setClearColor( p.as< rush::Vec4f >( )); } );
 
-        connect( _ui->actionBackgroundColor , SIGNAL( triggered( void )) ,
-                 _openGLWidget , SLOT( changeClearColor( void )));
+        connect( &_model.clippingPlanesColor ,
+                 &Property::valueChanged ,
+                 this ,
+                 [ this ]( const Property& p )
+                 { onPlanesColorChange( p.as< rush::Vec4f >( )); } );
 
-        connect( _openGLWidget , SIGNAL( planesColorChanged(
-                                           const QColor & )) ,
-                 this , SLOT( changePlanesColor(
-                                const QColor & )));
+        connect( _ui->actionShowFPSOnIdleUpdate ,
+                 &QAction::triggered ,
+                 this ,
+                 [ this ]( bool checked )
+                 { _model.showFPS = checked; } );
 
-        connect( _ui->actionShowFPSOnIdleUpdate , SIGNAL( triggered( void )) ,
-                 _openGLWidget , SLOT( toggleShowFPS( void )));
-
-        connect( _ui->actionShowEventsActivity , SIGNAL( triggered( bool )) ,
-                 _openGLWidget , SLOT( showEventsActivityLabels( bool )));
+        connect( _ui->actionShowEventsActivity ,
+                 &QAction::triggered ,
+                 this ,
+                 [ this ]( bool checked )
+                 { _model.showEventActivity = checked; } );
 
         connect( _ui->actionShowCurrentTime , SIGNAL( triggered( bool )) ,
                  _openGLWidget , SLOT( showCurrentTimeLabel( bool )));
@@ -400,9 +415,14 @@ namespace visimpl
 
 
         postInit( this );
+        _model.eventContainer->raise( );
       } );
 
+
     _vulkanWidget = QWidget::createWindowContainer( window.get( ));
+
+    auto events = new EventContainer( _model );
+    _model.eventContainer = events;
 
     this->setCentralWidget( _vulkanWidget );
 
@@ -436,8 +456,6 @@ namespace visimpl
     _domainManager = _openGLWidget->domainManager( );
 
     _selectionManager->setGIDs( _openGLWidget->player( )->gids( ));
-
-    _subsetEvents = _openGLWidget->subsetEventsManager( );
 
     _ui->actionToggleStackVizDock->setEnabled( true );
     _ui->actionOpenSubsetEventsFile->setEnabled( true );
@@ -604,9 +622,7 @@ namespace visimpl
 
     _subsetImporter->reload( _subsetEvents );
 
-    _openGLWidget->subsetEventsManager( _subsetEvents );
-    _openGLWidget->showEventsActivityLabels(
-      _ui->actionShowEventsActivity->isChecked( ));
+    _neon.eventContainer->setEvents( _subsetEvents );
     _stackViz->openSubsetEventsFile( h5 );
   }
 
@@ -729,6 +745,7 @@ namespace visimpl
 
     clearGroups( );
     clearSelection( );
+    _model.assignPlayer( nullptr );
     _openGLWidget->setPlayer( nullptr , simil::TDataType::TDataUndefined );
     _stackViz->closeData( );
     _selectionManager->setGIDs( TGIDSet( ));
@@ -929,8 +946,7 @@ namespace visimpl
 
     if ( _openGLWidget && _openGLWidget->player( ))
     {
-      _stackViz->init( _openGLWidget->player( ) ,
-                       _openGLWidget->subsetEventsManager( ));
+      _stackViz->init( _openGLWidget->player( ) , _subsetEvents );
     }
 
     _stackVizDock->setWidget( _stackViz );
@@ -2194,10 +2210,7 @@ namespace visimpl
       _stackViz->addSelection( selection );
     };
     std::for_each( groups.cbegin( ) , groups.cend( ) , addGroup );
-
-    _openGLWidget->subsetEventsManager( _subsetEvents );
-    _openGLWidget->showEventsActivityLabels(
-      _ui->actionShowEventsActivity->isChecked( ));
+    _neon.eventContainer->setEvents( _subsetEvents );
 
     _buttonImportGroups->setEnabled( groups.empty( ));
     _buttonClearGroups->setEnabled( !groups.empty( ));
@@ -2268,36 +2281,32 @@ namespace visimpl
 
   void MainWindow::PlayPause( bool notify )
   {
-    if ( !_openGLWidget || !_openGLWidget->player( ))
-      return;
-
-    if ( !_openGLWidget->player( )->isPlaying( ))
-      Play( notify );
-    else
+    if ( _neon.player->isPlaying( ))
       Pause( notify );
+    else
+      Play( notify );
   }
 
   void MainWindow::Play( bool notify )
   {
-    if ( !_openGLWidget || !_openGLWidget->player( ))
-      return;
+    _neon.player->setPlaying( true );
+    _playButton->setIcon( _neon.player->isPlaying( ) ? _pauseIcon : _playIcon );
+
+    // Nothing has been done.
+    if ( !_neon.player->isPlaying( )) return;
 
     if ( _openGLWidget )
     {
-      _openGLWidget->Play( );
-
-      _playButton->setIcon( _pauseIcon );
-
       if ( _openGLWidget->playbackMode( ) == TPlaybackMode::STEP_BY_STEP &&
            _openGLWidget->completedStep( ))
         _openGLWidget->playbackMode( TPlaybackMode::CONTINUOUS );
+    }
 
-      if ( notify )
-      {
+    if ( notify )
+    {
 #ifdef VISIMPL_USE_GMRVLEX
-        sendZeroEQPlaybackOperation( zeroeq::gmrv::PLAY );
+      sendZeroEQPlaybackOperation( zeroeq::gmrv::PLAY );
 #endif
-      }
     }
   }
 
@@ -2655,13 +2664,10 @@ namespace visimpl
 
     setWindowTitle( "SimPart - " + filename );
 
+    _model.assignPlayer( player );
     _openGLWidget->setPlayer( player , dataType );
     _modeSelectionWidget->setCurrentIndex( 0 );
-
-    _openGLWidget->subsetEventsManager( _subsetEvents );
-    _openGLWidget->showEventsActivityLabels(
-      _ui->actionShowEventsActivity->isChecked( ));
-    _openGLWidget->idleUpdate( _ui->actionUpdateOnIdle->isChecked( ));
+    _neon.eventContainer->setEvents( _subsetEvents );
 
     configureComponents( );
 
@@ -3632,14 +3638,11 @@ namespace visimpl
 
 #endif
 
-  void MainWindow::changePlanesColor( const QColor& color_ )
+  void MainWindow::onPlanesColorChange( const rush::Vec4f& color )
   {
-    const auto currentColor = QColor(
-      _frameClippingColor->property( PLANES_COLOR_KEY_ ).toString( ));
-    if ( currentColor == color_ ) return;
-
-    _frameClippingColor->setStyleSheet( "background-color: " + color_.name( ));
-    _frameClippingColor->setProperty( PLANES_COLOR_KEY_ , color_.name( ));
+    auto qColor = colorRushToQt( color );
+    _frameClippingColor->setStyleSheet( "background-color: " + qColor.name( ));
+    _frameClippingColor->setProperty( PLANES_COLOR_KEY_ , qColor.name( ));
   }
 
   void MainWindow::sendZeroEQPlaybackOperation( const unsigned int op )

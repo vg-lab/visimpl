@@ -70,7 +70,6 @@
     <addaction name="actionShowEventsActivity"/>
     <addaction name="actionAddZeroEQhistograms"/>
     <addaction name="separator"/>
-    <addaction name="actionUpdateOnIdle"/>
     <addaction name="actionShowFPSOnIdleUpdate"/>
     <addaction name="separator"/>
     <addaction name="actionConfigureREST"/>
@@ -151,20 +150,6 @@
   <action name="actionAbout">
    <property name="text">
     <string>About ...</string>
-   </property>
-  </action>
-  <action name="actionUpdateOnIdle">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
-   <property name="checked">
-    <bool>true</bool>
-   </property>
-   <property name="text">
-    <string>Update on idle</string>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl+I</string>
    </property>
   </action>
   <action name="actionBackgroundColor">

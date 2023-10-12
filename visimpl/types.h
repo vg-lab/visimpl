@@ -26,6 +26,7 @@
 #include <sumrice/sumrice.h>
 #include <reto/reto.h>
 #include <plab/core/ICamera.h>
+#include <rush/rush.h>
 
 namespace visimpl
 {
@@ -154,6 +155,19 @@ namespace visimpl
     return QColor( std::min( 255 , std::max( 0 , int( color_.x( ) * 255 ))) ,
                    std::min( 255 , std::max( 0 , int( color_.y( ) * 255 ))) ,
                    std::min( 255 , std::max( 0 , int( color_.z( ) * 255 ))));
+  }
+
+
+  static inline rush::Vec4f colorQtToRush( const QColor& c )
+  {
+    return { c.redF( ) , c.greenF( ) , c.blueF( ) , c.alphaF( ) };
+  }
+
+  static inline QColor colorRushToQt( const rush::Vec4f& c )
+  {
+    QColor qC;
+    qC.setRgbF( c.x( ) , c.y( ) , c.z( ) , c.w( ));
+    return qC;
   }
 
   static inline glm::vec3 floatPtrToVec3( float* floatPos )
