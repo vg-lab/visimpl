@@ -2290,10 +2290,11 @@ namespace visimpl
   void MainWindow::Play( bool notify )
   {
     _neon.player->setPlaying( true );
-    _playButton->setIcon( _neon.player->isPlaying( ) ? _pauseIcon : _playIcon );
 
     // Nothing has been done.
     if ( !_neon.player->isPlaying( )) return;
+
+    _playButton->setIcon( _pauseIcon );
 
     if ( _openGLWidget )
     {
@@ -2312,43 +2313,35 @@ namespace visimpl
 
   void MainWindow::Pause( bool notify )
   {
-    if ( !_openGLWidget || !_openGLWidget->player( ))
-      return;
+    _neon.player->setPlaying( false );
 
-    if ( _openGLWidget )
+    // Nothing has been done.
+    if ( _neon.player->isPlaying( )) return;
+
+    _playButton->setIcon( _playIcon );
+
+    _startTimeLabel->setText(
+      QString::number( _openGLWidget->player( )->currentTime( ) , 'f' , 3 ));
+
+    if ( notify )
     {
-      _openGLWidget->Pause( );
-      _playButton->setIcon( _playIcon );
-      _startTimeLabel->setText(
-        QString::number( _openGLWidget->player( )->currentTime( ) , 'f' , 3 ));
-
-      if ( notify )
-      {
 #ifdef VISIMPL_USE_GMRVLEX
-        sendZeroEQPlaybackOperation( zeroeq::gmrv::PAUSE );
+      sendZeroEQPlaybackOperation( zeroeq::gmrv::PAUSE );
 #endif
-      }
     }
   }
 
   void MainWindow::Repeat( bool notify )
   {
-    if ( !_openGLWidget || !_openGLWidget->player( ))
-      return;
+    _neon.player->loop( _repeatButton->isChecked( ));
 
-    if ( _openGLWidget )
+    if ( notify )
     {
-      bool repeat = _repeatButton->isChecked( );
-      _openGLWidget->Repeat( repeat );
-
-      if ( notify )
-      {
 #ifdef VISIMPL_USE_GMRVLEX
-        const auto op = repeat ? zeroeq::gmrv::ENABLE_LOOP
-                               : zeroeq::gmrv::DISABLE_LOOP;
-        sendZeroEQPlaybackOperation( op );
+      const auto op = repeat ? zeroeq::gmrv::ENABLE_LOOP
+                             : zeroeq::gmrv::DISABLE_LOOP;
+      sendZeroEQPlaybackOperation( op );
 #endif
-      }
     }
   }
 

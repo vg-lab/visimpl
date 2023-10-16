@@ -42,7 +42,7 @@ namespace visimpl
 
     float _elapsedTimeAfterUpdate;
 
-    void uploadDataToDomainManager( bool killParticles ) const;
+    void sendUpdate( bool killParticles ) const;
 
   public:
 

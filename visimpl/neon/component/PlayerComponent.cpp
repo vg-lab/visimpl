@@ -27,7 +27,7 @@
 #include <visimpl/neon/ParticleDomainManager.h>
 
 void
-visimpl::PlayerComponent::uploadDataToDomainManager( bool killParticles ) const
+visimpl::PlayerComponent::sendUpdate( bool killParticles ) const
 {
   _domainManager->processInput( _player->spikesNow( ) , killParticles );
   _domainManager->setTime( _player->currentTime( ));
@@ -56,7 +56,7 @@ void visimpl::PlayerComponent::onUpdate( float deltaTime )
   if ( _elapsedTimeAfterUpdate < _updateDelay ) return;
   _elapsedTimeAfterUpdate = 0.0f;
   _player->Frame( );
-  uploadDataToDomainManager( false );
+  sendUpdate( false );
 }
 
 bool visimpl::PlayerComponent::isPlaying( ) const
@@ -76,7 +76,7 @@ void visimpl::PlayerComponent::nextStep( )
   if ( _player == nullptr ) return;
   _player->Pause( );
   _player->GoTo( _player->currentTime( ) + _player->deltaTime( ));
-  uploadDataToDomainManager( true );
+  sendUpdate( true );
 }
 
 void visimpl::PlayerComponent::previousStep( )
@@ -84,14 +84,14 @@ void visimpl::PlayerComponent::previousStep( )
   if ( _player == nullptr ) return;
   _player->Pause( );
   _player->GoTo( _player->currentTime( ) - _player->deltaTime( ));
-  uploadDataToDomainManager( true );
+  sendUpdate( true );
 }
 
 void visimpl::PlayerComponent::stop( )
 {
   if ( _player == nullptr ) return;
   _player->Stop( );
-  uploadDataToDomainManager( true );
+  sendUpdate( true );
 }
 
 void visimpl::PlayerComponent::loop( bool loop )
@@ -104,7 +104,7 @@ void visimpl::PlayerComponent::playAt( float time )
 {
   if ( _player == nullptr ) return;
   _player->PlayAtTime( time );
-  uploadDataToDomainManager( true );
+  sendUpdate( true );
 }
 
 void visimpl::PlayerComponent::restart( )
@@ -112,7 +112,7 @@ void visimpl::PlayerComponent::restart( )
   if ( _player == nullptr ) return;
   _player->Stop( );
   _player->Play( );
-  uploadDataToDomainManager( true );
+  sendUpdate( true );
 }
 
 float visimpl::PlayerComponent::getUpdateDelay() const {
