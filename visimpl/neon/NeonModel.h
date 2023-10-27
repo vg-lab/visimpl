@@ -27,6 +27,8 @@
 
 #include <engine/Engine.h>
 
+#include <visimpl/neon/ParticleDomainManager.h>
+
 namespace visimpl
 {
 
@@ -40,6 +42,8 @@ namespace visimpl
   {
     std::weak_ptr< neon::Room > room;
     std::weak_ptr< neon::FrameBuffer > screenFrameBuffer;
+
+    std::unique_ptr< ParticleDomainManager > domainManager;
 
     neon::IdentifiableWrapper< GlobalUpdaterComponent > globalUpdater;
     neon::IdentifiableWrapper< PlayerComponent > player;

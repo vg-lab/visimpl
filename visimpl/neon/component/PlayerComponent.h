@@ -25,6 +25,8 @@
 #ifndef VISIMPL_PLAYERCOMPONENT_H
 #define VISIMPL_PLAYERCOMPONENT_H
 
+#include <QObject>
+
 #include <engine/Engine.h>
 #include <simil/SpikesPlayer.h>
 
@@ -32,6 +34,19 @@ namespace visimpl
 {
 
   class ParticleDomainManager;
+
+  class PlayerComponentSignals : public QObject
+  {
+  Q_OBJECT
+
+  public:
+    PlayerComponentSignals( ) = default;
+
+  signals:
+
+    void onPlayerUpdated( float percentage ) const;
+
+  };
 
   class PlayerComponent : public neon::Component
   {
@@ -42,11 +57,15 @@ namespace visimpl
 
     float _elapsedTimeAfterUpdate;
 
+    PlayerComponentSignals _signals;
+
     void sendUpdate( bool killParticles ) const;
 
   public:
 
     explicit PlayerComponent( );
+
+    const PlayerComponentSignals& getSignals( ) const;
 
     void init( simil::SpikesPlayer* player ,
                ParticleDomainManager* domainManager );
@@ -54,6 +73,8 @@ namespace visimpl
     void onUpdate( float deltaTime ) override;
 
     bool isPlaying( ) const;
+
+    bool isLooping( ) const;
 
     void setPlaying( bool playing );
 

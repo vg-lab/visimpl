@@ -35,6 +35,8 @@ namespace visimpl
 
     float _time;
     float _decay;
+    bool _solidMode;
+    bool _accumulativeMode;
 
   public:
 
@@ -45,6 +47,8 @@ namespace visimpl
       rush::Mat4f viewProjection;
       float time;
       float decay;
+      int solidMode;
+      int accumulativeMode;
     };
 
     GlobalUpdaterComponent( );
@@ -58,6 +62,14 @@ namespace visimpl
     float getDecay( ) const;
 
     void setDecay( float decay );
+
+    bool isSolidMode( ) const;
+
+    void setSolidMode( bool solidMode );
+
+    bool isAccumulativeMode( ) const;
+
+    void setAccumulativeMode( bool accumulativeMode );
 
   };
 

@@ -62,7 +62,6 @@ namespace visimpl
                 const std::string& frag );
 
   NeonModel initVisimplRender( neon::Application* app ,
-                               OpenGLWidget* openGL ,
                                ViSimplModel& visimpl );
 
   std::shared_ptr< neon::Material >

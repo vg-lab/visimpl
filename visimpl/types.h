@@ -106,6 +106,16 @@ namespace visimpl
     T_PART_UNDEFINED
   };
 
+  const InitialConfig _initialConfigSimBlueConfig =
+    std::make_tuple( 0.5f , 20.0f , 20.0f , 1.0f );
+  const InitialConfig _initialConfigSimH5 =
+    std::make_tuple( 0.1f , 20.0f , 1.5f , 5.0f );
+  const InitialConfig _initialConfigSimCSV =
+    //std::make_tuple( 0.005f, 20.0f, 0.1f, 50000.0f );
+    std::make_tuple( 0.2f , 2.0f , 1.5f , 5.0f );
+  const InitialConfig _initialConfigSimREST =
+    std::make_tuple( 0.005f , 20.0f , 0.1f , 500.0f );
+
   static inline std::string vecToStr( const glm::vec3& vec )
   {
     return std::string( "(" + std::to_string( vec.x ) +

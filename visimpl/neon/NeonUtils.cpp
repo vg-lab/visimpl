@@ -36,8 +36,6 @@
 #include <visimpl/neon/component/EventContainerComponent.h>
 #include <visimpl/neon/component/PlayerComponent.h>
 
-#include <visimpl/OpenGLWidget.h>
-
 CMRC_DECLARE( shaders );
 
 namespace visimpl
@@ -65,7 +63,6 @@ namespace visimpl
 
   NeonModel initVisimplRender(
     neon::Application* app ,
-    OpenGLWidget* openGL ,
     ViSimplModel& visimpl )
   {
 
@@ -127,8 +124,12 @@ namespace visimpl
 
     initGameObjects( room.get( ) , visimpl , model );
 
-    openGL->initNeonData( room.get( ) , accumulationFrameBuffer ,
-                          swapFrameBuffer , model );
+    model.domainManager = std::make_unique< ParticleDomainManager >(
+      room.get( ) , material , model.globalUpdater );
+
+    model.player->init( visimpl.getPlayer( ).value_or( nullptr ) ,
+                        model.domainManager.get( ));
+
     return model;
   }
 
@@ -138,9 +139,7 @@ namespace visimpl
                           std::shared_ptr< neon::FrameBuffer > frameBuffer )
   {
 
-    std::vector< neon::ShaderUniformBinding > bindings = {
-      { neon::UniformBindingType::BUFFER , sizeof( int ) } ,
-    };
+    std::vector< neon::ShaderUniformBinding > bindings = { };
 
 
     auto materialDescriptor = std::make_shared< neon::ShaderUniformDescriptor >(

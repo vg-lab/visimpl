@@ -23,6 +23,8 @@
 // Visimpl
 #include "VisualGroup.h"
 
+#include <visimpl/types.h>
+
 namespace visimpl
 {
   constexpr float invRGBInt = 1.0f / 255;
@@ -154,8 +156,7 @@ namespace visimpl
 
     for ( const auto& pair: _model->getGradient( ))
     {
-      auto c = pair.second;
-      QColor color( c.r * 255 , c.g * 255 , c.b * 255 , c.a * 255 );
+      QColor color = colorRushToQt(pair.second);
       result.push_back( std::make_pair( pair.first , color ));
     }
 

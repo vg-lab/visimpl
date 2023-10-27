@@ -17,12 +17,9 @@ layout (set = 0, binding = 0) uniform Global {
     mat4 viewProjection;
     float time;
     float decay;
-} global;
-
-// MATERIAL DATA
-layout (set = 1, binding = 0) uniform Material {
     int solidMode;
-} material;
+    int accumulativeMode;
+} global;
 
 // MODEL DATA
 layout (set = 2, binding = 0) uniform Model {

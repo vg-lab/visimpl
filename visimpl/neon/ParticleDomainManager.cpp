@@ -36,21 +36,15 @@ namespace visimpl
 
   ParticleDomainManager::ParticleDomainManager(
     neon::Room* room ,
-    std::shared_ptr< neon::FrameBuffer > blendFrameBuffer ,
-    std::shared_ptr< neon::FrameBuffer > swapFrameBuffer ,
+    std::shared_ptr< neon::Material > material ,
     GlobalUpdater globalUpdater )
     : _room( room )
     , _globalUpdater( globalUpdater )
     , _mode( VisualMode::Selection )
-    , _defaultMaterial(
-      createParticleMaterial( _room->getApplication( ) ,
-                              std::move( blendFrameBuffer )))
-    , _accumulationMaterial(
-      createParticleMaterial( _room->getApplication( ) ,
-                              std::move( swapFrameBuffer )))
+    , _material( material )
     , _gameObject( _room->newGameObject( ))
     , _selectionCluster( _gameObject->newComponent< ParticleClusterComponent >(
-      _room->getApplication( ) , _defaultMaterial ))
+      _room->getApplication( ) , material ))
     , _groupClusters( )
     , _attributeClusters( )
     , _attributeNames( )
@@ -114,13 +108,13 @@ namespace visimpl
   ParticleDomainManager::Cluster
   ParticleDomainManager::getGroup( std::string name ) const
   {
-    return _groupClusters.at(name);
+    return _groupClusters.at( name );
   }
 
   ParticleDomainManager::Cluster
   ParticleDomainManager::createGroup( const GIDUSet& gids ,
-                                              const tGidPosMap& positions ,
-                                              const std::string& name )
+                                      const tGidPosMap& positions ,
+                                      const std::string& name )
   {
     auto old = _groupClusters.find( name );
     if ( old != _groupClusters.end( ))
@@ -129,11 +123,8 @@ namespace visimpl
       return old->second;
     }
 
-    auto material = _accumulativeMode ? _accumulationMaterial
-                                      : _defaultMaterial;
-
     auto cluster = _gameObject->newComponent< ParticleClusterComponent >(
-      _room->getApplication( ) , material );
+      _room->getApplication( ) , _material );
     cluster->setParticleData( gids , positions );
     _groupClusters.insert( std::make_pair( name , cluster ));
     return cluster;
@@ -170,14 +161,12 @@ namespace visimpl
     uint32_t i = 0;
     for ( const auto& name: names )
     {
-      auto material = _accumulativeMode ? _accumulationMaterial
-                                        : _defaultMaterial;
 
       auto& gids = typeGids[ i ];
       GIDUSet set( gids.begin( ) , gids.end( ));
 
       auto cluster = _gameObject->newComponent< ParticleClusterComponent >(
-        _room->getApplication( ) , material );
+        _room->getApplication( ) , _material );
       cluster->setParticleData( set , positions );
       _groupClusters.insert( std::make_pair( name , cluster ));
 
@@ -197,43 +186,6 @@ namespace visimpl
       _attributeClusters[ name ] = cluster;
       i++;
     }
-  }
-
-  bool ParticleDomainManager::isAccumulativeModeEnabled( ) const
-  {
-    return _accumulativeMode;
-  }
-
-  void ParticleDomainManager::enableAccumulativeMode( bool enabled )
-  {
-    if ( _accumulativeMode == enabled ) return;
-    _accumulativeMode = enabled;
-    auto material = enabled ? _accumulationMaterial : _defaultMaterial;
-    _selectionCluster->changeMaterial( material );
-    for ( const auto& cluster: _groupClusters )
-    {
-      cluster.second->changeMaterial( material );
-    }
-    for ( const auto& cluster: _attributeClusters )
-    {
-      cluster.second->changeMaterial( material );
-    }
-  }
-
-  bool ParticleDomainManager::isSolidModeEnabled( ) const
-  {
-    return _solidMode;
-  }
-
-  void ParticleDomainManager::enableSolidMode( bool enabled )
-  {
-    if ( enabled == _solidMode ) return;
-    _solidMode = enabled;
-    int v = enabled ? 1 : 0;
-    _defaultMaterial->getUniformBuffer( )
-      ->uploadData( SOLID_MODE_BINDING , v );
-    _accumulationMaterial->getUniformBuffer( )
-      ->uploadData( SOLID_MODE_BINDING , v );
   }
 
   const tBoundingBox& ParticleDomainManager::getBoundingBox( ) const

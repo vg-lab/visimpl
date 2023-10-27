@@ -9,6 +9,16 @@ layout(set = 1, binding = 0) uniform sampler2D accumulation;
 // revealage threshold buffer
 layout(set = 1, binding = 1) uniform sampler2D reveal;
 
+layout (set = 0, binding = 0) uniform Global {
+    mat4 view;
+    mat4 projection;
+    mat4 viewProjection;
+    float time;
+    float decay;
+    int solidMode;
+    int accumulativeMode;
+} global;
+
 // epsilon number
 const float EPSILON = 0.00001f;
 
@@ -29,24 +39,29 @@ void main()
     // fragment coordination
     ivec2 coords = ivec2(gl_FragCoord.xy);
 
-    // fragment revealage
-    float revealage = texelFetch(reveal, coords, 0).r;
+    if (global.accumulativeMode > 0) {
+        // fragment color
+        vec4 accumulation = texelFetch(accumulation, coords, 0);
+        frag = accumulation;
+    } else {
+        // fragment revealage
+        float revealage = texelFetch(reveal, coords, 0).r;
 
-    // save the blending and color texture fetch cost if there is not a transparent fragment
-    if (isApproximatelyEqual(revealage, 1.0f))
-        discard;
+        // save the blending and color texture fetch cost if there is not a transparent fragment
+        if (isApproximatelyEqual(revealage, 1.0f)) discard;
 
-    // fragment color
-    vec4 accumulation = texelFetch(accumulation, coords, 0);
+        // fragment color
+        vec4 accumulation = texelFetch(accumulation, coords, 0);
 
-    // suppress overflow
-    if (isinf(max3(abs(accumulation.rgb)))) {
-        accumulation.rgb = vec3(accumulation.a);
+        // suppress overflow
+        if (isinf(max3(abs(accumulation.rgb)))) {
+            accumulation.rgb = vec3(accumulation.a);
+        }
+
+        // prevent floating point precision bug
+        vec3 average_color = accumulation.rgb / max(accumulation.a, EPSILON);
+
+        // blend pixels
+        frag = vec4(average_color, 1.0f - revealage);
     }
-
-    // prevent floating point precision bug
-    vec3 average_color = accumulation.rgb / max(accumulation.a, EPSILON);
-
-    // blend pixels
-    frag = vec4(average_color, 1.0f - revealage);
 }

@@ -88,9 +88,13 @@ namespace visimpl
 
     const TColorVec& getGradient( ) const;
 
+    TTransferFunction getGradientAsTransferFunction( ) const;
+
     const TSizeFunction& getParticleSize( ) const;
 
     void setGradient( const TColorVec& gradient );
+
+    void setGradient( const TTransferFunction & gradient );
 
     void setParticleSize( const TSizeFunction& size );
 
@@ -120,7 +124,7 @@ namespace visimpl
       float end = gradient[ first + 1 ].first;
       float normalizedT = ( t - start ) / ( end - start );
 
-      return glm::mix( gradient[ first ].second , gradient[ first + 1 ].second ,
+      return rush::mix( gradient[ first ].second , gradient[ first + 1 ].second ,
                        normalizedT );
     }
 

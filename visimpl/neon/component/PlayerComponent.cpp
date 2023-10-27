@@ -31,6 +31,12 @@ visimpl::PlayerComponent::sendUpdate( bool killParticles ) const
 {
   _domainManager->processInput( _player->spikesNow( ) , killParticles );
   _domainManager->setTime( _player->currentTime( ));
+
+#ifdef VISIMPL_USE_ZEROEQ
+  _player->sendCurrentTimestamp( );
+#endif
+
+  emit _signals.onPlayerUpdated( _player->GetRelativeTime( ));
 }
 
 visimpl::PlayerComponent::PlayerComponent( )
@@ -38,6 +44,7 @@ visimpl::PlayerComponent::PlayerComponent( )
   , _domainManager( nullptr )
   , _updateDelay( 1.0f )
   , _elapsedTimeAfterUpdate( 0.0f )
+  , _signals( )
 {
 }
 
@@ -51,7 +58,7 @@ void visimpl::PlayerComponent::init(
 
 void visimpl::PlayerComponent::onUpdate( float deltaTime )
 {
-  if ( !isPlaying() ) return;
+  if ( !isPlaying( )) return;
   _elapsedTimeAfterUpdate += deltaTime;
   if ( _elapsedTimeAfterUpdate < _updateDelay ) return;
   _elapsedTimeAfterUpdate = 0.0f;
@@ -62,6 +69,11 @@ void visimpl::PlayerComponent::onUpdate( float deltaTime )
 bool visimpl::PlayerComponent::isPlaying( ) const
 {
   return _player != nullptr && _player->isPlaying( );
+}
+
+bool visimpl::PlayerComponent::isLooping( ) const
+{
+  return _player != nullptr && _player->loop( );
 }
 
 void visimpl::PlayerComponent::setPlaying( bool playing )
@@ -115,10 +127,18 @@ void visimpl::PlayerComponent::restart( )
   sendUpdate( true );
 }
 
-float visimpl::PlayerComponent::getUpdateDelay() const {
-    return _updateDelay;
+float visimpl::PlayerComponent::getUpdateDelay( ) const
+{
+  return _updateDelay;
 }
 
-void visimpl::PlayerComponent::setUpdateDelay(float updateDelay) {
-    _updateDelay = updateDelay;
+void visimpl::PlayerComponent::setUpdateDelay( float updateDelay )
+{
+  _updateDelay = updateDelay;
+}
+
+const visimpl::PlayerComponentSignals&
+visimpl::PlayerComponent::getSignals( ) const
+{
+  return _signals;
 }

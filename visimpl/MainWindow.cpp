@@ -56,6 +56,8 @@
 
 #endif
 
+#include <engine/Engine.h>
+
 #include <visimpl/version.h>
 
 #include <acuterecorder/acuterecorder.h>
@@ -90,6 +92,7 @@
 #include <vulkan/QTApplication.h>
 #include <visimpl/Dialogs.h>
 #include <visimpl/EventContainer.h>
+#include <visimpl/CameraPosition.h>
 #include <visimpl/neon/component/EventContainerComponent.h>
 
 template< class T >
@@ -118,8 +121,6 @@ namespace visimpl
     , _lastOpenedNetworkFileName( "" )
     , _playIcon( ":/icons/play.svg" )
     , _pauseIcon( ":/icons/pause.svg" )
-    , _openGLWidget( nullptr )
-    , _domainManager( nullptr )
     , _subsetEvents( nullptr )
     , _summary( nullptr )
     , _simulationDock( nullptr )
@@ -189,7 +190,7 @@ namespace visimpl
     _ui->toolBar->addAction( recorderAction );
 
     connect( recorderAction , SIGNAL( triggered( bool )) ,
-             this , SLOT( openRecorder( )));
+             this , SLOT( openRecorder( )) );
 
     _ui->actionShowFPSOnIdleUpdate->setChecked( false );
 
@@ -209,8 +210,6 @@ namespace visimpl
   void MainWindow::init( std::function< void( MainWindow* ) > postInit ,
                          const std::string& zeqUri )
   {
-    _openGLWidget = new OpenGLWidget( this , Qt::WindowFlags( ) , zeqUri );
-
     _vulkanInstance.setLayers( { "VK_LAYER_KHRONOS_validation" } );
     if ( !_vulkanInstance.create( ))
     {
@@ -221,11 +220,9 @@ namespace visimpl
     auto window = std::make_unique< neon::vulkan::QTApplication >( );
     window->setVulkanInstance( &_vulkanInstance );
     window->setInitializationFunction(
-      [ this , postInit ]( auto* )
+      [ this , zeqUri , postInit ]( auto* )
       {
-        _neon = initVisimplRender( _neonApplication.get( ) ,
-                                   _openGLWidget ,
-                                   _model );
+        _neon = initVisimplRender( _neonApplication.get( ) , _model );
 
 #ifdef VISIMPL_USE_ZEROEQ
 
@@ -241,7 +238,8 @@ namespace visimpl
             lexis::data::SelectedIDs::ZEROBUF_TYPE_IDENTIFIER( ) ,
             [ & ]( const void* data_ , unsigned long long size_ )
             {
-              _onSelectionEvent( lexis::data::SelectedIDs::create( data_ , size_ ));
+              _onSelectionEvent(
+                lexis::data::SelectedIDs::create( data_ , size_ ));
             } );
 
           // receive loop will be started by OpenGLWidget after loading data.
@@ -253,7 +251,8 @@ namespace visimpl
         }
         catch ( ... )
         {
-          std::cerr << "Unknown exception when initializing ZeroEQ. " << __FILE__
+          std::cerr << "Unknown exception when initializing ZeroEQ. "
+                    << __FILE__
                     << ":" << __LINE__ << std::endl;
         }
 
@@ -289,26 +288,26 @@ namespace visimpl
                  [ this ]( bool checked )
                  { _model.showEventActivity = checked; } );
 
-        connect( _ui->actionShowCurrentTime , SIGNAL( triggered( bool )) ,
-                 _openGLWidget , SLOT( showCurrentTimeLabel( bool )));
+        //connect( _ui->actionShowCurrentTime , SIGNAL( triggered( bool )) ,
+        //         _openGLWidget , SLOT( showCurrentTimeLabel( bool )) );
 
         connect( _ui->actionOpenBlueConfig , SIGNAL( triggered( void )) , this ,
-                 SLOT( openBlueConfigThroughDialog( void )));
+                 SLOT( openBlueConfigThroughDialog( void )) );
 
         connect( _ui->actionOpenCSVFiles , SIGNAL( triggered( void )) , this ,
-                 SLOT( openCSVFilesThroughDialog( void )));
+                 SLOT( openCSVFilesThroughDialog( void )) );
 
         connect( _ui->actionOpenH5Files , SIGNAL( triggered( void )) , this ,
-                 SLOT( openHDF5ThroughDialog( void )));
+                 SLOT( openHDF5ThroughDialog( void )) );
 
         connect( _ui->actionConnectREST , SIGNAL( triggered( void )) , this ,
-                 SLOT( openRESTThroughDialog( )));
+                 SLOT( openRESTThroughDialog( )) );
 
         connect( _ui->actionConfigureREST , SIGNAL( triggered( )) , this ,
-                 SLOT( configureREST( )));
+                 SLOT( configureREST( )) );
 
         connect( _ui->actionOpenSubsetEventsFile , SIGNAL( triggered( void )) ,
-                 this , SLOT( openSubsetEventsFileThroughDialog( void )));
+                 this , SLOT( openSubsetEventsFileThroughDialog( void )) );
 
         _ui->actionOpenSubsetEventsFile->setEnabled( false );
 
@@ -317,52 +316,52 @@ namespace visimpl
 #endif
 
         connect( _ui->actionCloseData , SIGNAL( triggered( void )) , this ,
-                 SLOT( closeData( void )));
+                 SLOT( closeData( void )) );
 
         connect( _ui->actionQuit , SIGNAL( triggered( void )) , this ,
-                 SLOT( close( )));
+                 SLOT( close( )) );
 
         connect( _ui->actionAbout , SIGNAL( triggered( void )) , this ,
-                 SLOT( dialogAbout( void )));
+                 SLOT( dialogAbout( void )) );
 
-        connect( _ui->actionHome , SIGNAL( triggered( void )) , _openGLWidget ,
-                 SLOT( home( void )));
+        //connect( _ui->actionHome , SIGNAL( triggered( void )) , _openGLWidget ,
+        //         SLOT( home( void )) );
 
-        connect( _openGLWidget , SIGNAL( stepCompleted( void )) , this ,
-                 SLOT( completedStep( void )));
+        //connect( _openGLWidget , SIGNAL( stepCompleted( void )) , this ,
+        //         SLOT( completedStep( void )) );
 
-        connect( _openGLWidget , SIGNAL( pickedSingle( unsigned int )) , this ,
-                 SLOT( updateSelectedStatsPickingSingle( unsigned int )));
+        //connect( _openGLWidget , SIGNAL( pickedSingle( unsigned int )) , this ,
+        //         SLOT( updateSelectedStatsPickingSingle( unsigned int )) );
 
         connect( _ui->actionAdd_camera_position , SIGNAL( triggered( bool )) ,
                  this ,
-                 SLOT( addCameraPosition( )));
+                 SLOT( addCameraPosition( )) );
 
         connect( _ui->actionRemove_camera_position ,
                  SIGNAL( triggered( bool )) ,
                  this ,
-                 SLOT( removeCameraPosition( )));
+                 SLOT( removeCameraPosition( )) );
 
         connect( _ui->actionLoad_camera_positions , SIGNAL( triggered( bool )) ,
                  this ,
-                 SLOT( loadCameraPositions( )));
+                 SLOT( loadCameraPositions( )) );
 
         connect( _ui->actionSave_camera_positions , SIGNAL( triggered( bool )) ,
                  this ,
-                 SLOT( saveCameraPositions( )));
+                 SLOT( saveCameraPositions( )) );
 
         QAction* actionTogglePause = new QAction( this );
         actionTogglePause->setShortcut( Qt::Key_Space );
 
         connect( actionTogglePause , SIGNAL( triggered( )) , this ,
-                 SLOT( PlayPause( )));
+                 SLOT( PlayPause( )) );
         addAction( actionTogglePause );
 
 #ifdef VISIMPL_USE_ZEROEQ
         _ui->actionShowInactive->setEnabled( true );
         _ui->actionShowInactive->setChecked( true );
 
-        _openGLWidget->showInactive( true );
+        //TODO _openGLWidget->showInactive( true );
 
         connect( _ui->actionShowInactive , SIGNAL( toggled( bool )) , this ,
                  SLOT( showInactive( bool )) );
@@ -451,11 +450,12 @@ namespace visimpl
     _ui->statusbar->showMessage( message );
   }
 
-  void MainWindow::configureComponents( void )
+  void MainWindow::configureComponents( )
   {
-    _domainManager = _openGLWidget->domainManager( );
+    auto player = _model.getPlayer( ).value_or( nullptr );
+    if ( player == nullptr ) return;
 
-    _selectionManager->setGIDs( _openGLWidget->player( )->gids( ));
+    _selectionManager->setGIDs( player->gids( ));
 
     _ui->actionToggleStackVizDock->setEnabled( true );
     _ui->actionOpenSubsetEventsFile->setEnabled( true );
@@ -464,22 +464,16 @@ namespace visimpl
     _buttonImportGroups->setEnabled(
       _subsetEvents && _subsetEvents->numSubsets( ) > 0 );
 
-    if ( _openGLWidget )
-    {
-      auto player = _openGLWidget->player( );
-      if ( player )
-      {
-        const auto tBegin = player->startTime( );
-        const auto tEnd = player->endTime( );
-        const auto tCurrent = player->currentTime( );
 
-        _startTimeLabel->setText( QString::number( tCurrent , 'f' , 3 ));
-        _endTimeLabel->setText( QString::number( tEnd , 'f' , 3 ));
+    const auto tBegin = player->startTime( );
+    const auto tEnd = player->endTime( );
+    const auto tCurrent = player->currentTime( );
 
-        const auto percentage = ( tCurrent - tBegin ) / ( tEnd - tBegin );
-        UpdateSimulationSlider( percentage );
-      }
-    }
+    _startTimeLabel->setText( QString::number( tCurrent , 'f' , 3 ));
+    _endTimeLabel->setText( QString::number( tEnd , 'f' , 3 ));
+
+    const auto percentage = ( tCurrent - tBegin ) / ( tEnd - tBegin );
+    updateSimulationSlider( percentage );
 
     _simulationDock->setEnabled( true );
     _simConfigurationDock->setEnabled( true );
@@ -653,9 +647,9 @@ namespace visimpl
     if ( _recorder != nullptr )
     {
       if ( action ) action->setDisabled( true );
-      const bool currentlyPlaying = ( _openGLWidget &&
-                                      _openGLWidget->player( ) &&
-                                      _openGLWidget->player( )->isPlaying( ));
+      const bool currentlyPlaying = (
+        _model.getPlayer( ).has_value( ) &&
+        _model.getPlayer( ).value( )->isPlaying( ));
       if ( currentlyPlaying ) Pause( );
 
       RecorderUtils::stopAndWait( _recorder , this );
@@ -668,7 +662,7 @@ namespace visimpl
     }
 
     RSWParameters params;
-    params.widgetsToRecord.emplace_back( "Viewport" , _openGLWidget );
+    params.widgetsToRecord.emplace_back( "Viewport" , _vulkanWidget );
     params.widgetsToRecord.emplace_back( "Main Widget" , this );
     params.defaultFPS = 30;
     params.includeScreens = false;
@@ -688,11 +682,12 @@ namespace visimpl
     {
       _recorder = dialog.getRecorder( );
       connect( _recorder , SIGNAL( finished( )) ,
-               _recorder , SLOT( deleteLater( )));
+               _recorder , SLOT( deleteLater( )) );
       connect( _recorder , SIGNAL( finished( )) ,
-               this , SLOT( finishRecording( )));
-      connect( _openGLWidget , SIGNAL( frameSwapped( )) ,
-               _recorder , SLOT( takeFrame( )));
+               this , SLOT( finishRecording( )) );
+      connect( _vulkanWidget->window( ) ,
+               SIGNAL( frameGrabbed( const QImage& image )) ,
+               _recorder , SLOT( takeFrame( )) );
       if ( action ) action->setChecked( true );
     }
     else
@@ -726,7 +721,6 @@ namespace visimpl
         _objectInspectorGB->update( );
         _objectInspectorGB->setCheckUpdates( true );
 
-        _openGLWidget->resetParticles( );
         _simSlider->setSliderPosition( 0 );
 
         repaint( );
@@ -746,10 +740,13 @@ namespace visimpl
     clearGroups( );
     clearSelection( );
     _model.assignPlayer( nullptr );
-    _openGLWidget->setPlayer( nullptr , simil::TDataType::TDataUndefined );
+    _model.particles = ParticleSystem( );
+    _neon.player->init( nullptr , _neon.domainManager.get( ));
+    _neon.domainManager->setSelection( TGIDUSet{ } , tGidPosMap{ } );
+
     _stackViz->closeData( );
     _selectionManager->setGIDs( TGIDSet( ));
-    _domainManager->setSelection( TGIDSet( ) , tGidPosMap( ));
+    _neon.domainManager->setSelection( TGIDSet( ) , tGidPosMap( ));
     _ui->actionToggleStackVizDock->setChecked( false );
     _ui->actionToggleStackVizDock->setEnabled( false );
     _ui->actionCloseData->setEnabled( false );
@@ -886,23 +883,26 @@ namespace visimpl
 
   void MainWindow::_configurePlayer( void )
   {
-    connect( _openGLWidget , SIGNAL( updateSlider( float )) , this ,
-             SLOT( UpdateSimulationSlider( float )));
 
-    _objectInspectorGB->setSimPlayer( _openGLWidget->player( ));
+    auto player = _model.getPlayer( ).value_or( nullptr );
+    if ( player == nullptr ) return;
+
+    connect( &_neon.player->getSignals( ) , SIGNAL( onPlayerUpdated( float )) ,
+             this , SLOT( updateSimulationSlider( float )) );
+
+    _objectInspectorGB->setSimPlayer( player );
 
     _startTimeLabel->setText(
-      QString::number( _openGLWidget->player( )->startTime( ) , 'f' , 3 ));
+      QString::number( player->startTime( ) , 'f' , 3 ));
 
-    _endTimeLabel->setText(
-      QString::number( _openGLWidget->player( )->endTime( ) , 'f' , 3 ));
+    _endTimeLabel->setText( QString::number( player->endTime( ) , 'f' , 3 ));
 
     _simSlider->setEnabled( true );
 
 #ifdef SIMIL_USE_ZEROEQ
     try
     {
-      const auto eventMgr = _openGLWidget->player( )->zeqEvents( );
+      const auto eventMgr = player->zeqEvents( );
       if ( eventMgr )
       {
         eventMgr->playbackOpReceived.connect(
@@ -929,7 +929,6 @@ namespace visimpl
     changeEditorSizeFunction( );
     changeEditorDecayValue( );
     changeEditorStepByStepDuration( );
-    changeCircuitScaleValue( );
     _initSummaryWidget( );
   }
 
@@ -944,45 +943,47 @@ namespace visimpl
 
     _stackViz = new StackViz( this );
 
-    if ( _openGLWidget && _openGLWidget->player( ))
+    auto player = _model.getPlayer( ).value_or( nullptr );
+    if ( player )
     {
-      _stackViz->init( _openGLWidget->player( ) , _subsetEvents );
+      _stackViz->init( player , _subsetEvents );
     }
 
     _stackVizDock->setWidget( _stackViz );
     this->addDockWidget( Qt::LeftDockWidgetArea , _stackVizDock );
 
     connect( _objectInspectorGB , SIGNAL( simDataChanged( )) ,
-             _stackViz , SLOT( updateHistograms( )));
+             _stackViz , SLOT( updateHistograms( )) );
 
     connect( _stackViz , SIGNAL( changedBins(
                                    const unsigned int)) ,
-             _summary , SLOT( bins( unsigned int )));
+             _summary , SLOT( bins( unsigned int )) );
 
     connect( _ui->actionStackVizShowDataManager , SIGNAL( triggered( bool )) ,
-             _stackViz , SLOT( showDisplayManagerWidget( )));
+             _stackViz , SLOT( showDisplayManagerWidget( )) );
 
     connect( _ui->actionStackVizShowPanels , SIGNAL( triggered( bool )) ,
-             _stackViz , SLOT( showStackVizPanels( bool )));
+             _stackViz , SLOT( showStackVizPanels( bool )) );
 
     connect( _ui->actionStackVizShowDataManager , SIGNAL( triggered( bool )) ,
-             _stackViz , SLOT( showDisplayManagerWidget( )));
+             _stackViz , SLOT( showDisplayManagerWidget( )) );
 
     connect( _ui->actionStackVizAutoNamingSelections , SIGNAL( triggered( )) ,
-             _stackViz , SLOT( toggleAutoNameSelections( )));
+             _stackViz , SLOT( toggleAutoNameSelections( )) );
 
     connect( _ui->actionStackVizFillPlots , SIGNAL( triggered( bool )) ,
-             _stackViz , SLOT( fillPlots( bool )));
+             _stackViz , SLOT( fillPlots( bool )) );
 
     connect( _ui->actionStackVizFocusOnPlayhead , SIGNAL( triggered( )) ,
-             _stackViz , SLOT( focusPlayback( )));
+             _stackViz , SLOT( focusPlayback( )) );
 
     connect( _ui->actionStackVizFollowPlayHead , SIGNAL( triggered( bool )) ,
-             _stackViz , SLOT( followPlayhead( bool )));
+             _stackViz , SLOT( followPlayhead( bool )) );
 
     // this avoids making the dock smaller when the stackviz config panels
     // hide.
     QObject::connect( _ui->actionStackVizShowPanels , &QAction::triggered ,
+                      this ,
                       [ this ]( bool )
                       {
                         this->resizeDocks( { _stackVizDock } ,
@@ -1046,21 +1047,21 @@ namespace visimpl
     dockLayout->addWidget( nextButton , row , 12 , 1 , 1 );
     dockLayout->addWidget( _goToButton , row , 13 , 1 , 1 );
 
-    connect( _playButton , SIGNAL( clicked( )) , this , SLOT( PlayPause( )));
+    connect( _playButton , SIGNAL( clicked( )) , this , SLOT( PlayPause( )) );
 
-    connect( stopButton , SIGNAL( clicked( )) , this , SLOT( Stop( )));
+    connect( stopButton , SIGNAL( clicked( )) , this , SLOT( Stop( )) );
 
-    connect( nextButton , SIGNAL( clicked( )) , this , SLOT( NextStep( )));
+    connect( nextButton , SIGNAL( clicked( )) , this , SLOT( NextStep( )) );
 
-    connect( prevButton , SIGNAL( clicked( )) , this , SLOT( PreviousStep( )));
+    connect( prevButton , SIGNAL( clicked( )) , this , SLOT( PreviousStep( )) );
 
-    connect( _repeatButton , SIGNAL( clicked( )) , this , SLOT( Repeat( )));
+    connect( _repeatButton , SIGNAL( clicked( )) , this , SLOT( Repeat( )) );
 
     connect( _simSlider , SIGNAL( sliderPressed( )) , this ,
-             SLOT( PlayAtPosition( )));
+             SLOT( PlayAtPosition( )) );
 
     connect( _goToButton , SIGNAL( clicked( )) , this ,
-             SLOT( playAtButtonClicked( )));
+             SLOT( playAtButtonClicked( )) );
 
     _summary = new visimpl::Summary( nullptr , visimpl::T_STACK_FIXED );
     _summary->setMinimumHeight( 50 );
@@ -1071,7 +1072,7 @@ namespace visimpl
     this->addDockWidget( Qt::BottomDockWidgetArea , _simulationDock );
 
     connect( _summary , SIGNAL( histogramClicked( float )) , this ,
-             SLOT( PlayAtPercentage( float )));
+             SLOT( PlayAtPercentage( float )) );
 
     _simulationDock->setEnabled( false );
   }
@@ -1100,7 +1101,7 @@ namespace visimpl
     _selectionManager->setWindowIcon( QIcon( ":/visimpl.png" ));
 
     connect( _selectionManager , SIGNAL( selectionChanged( void )) , this ,
-             SLOT( selectionManagerChanged( void )));
+             SLOT( selectionManagerChanged( void )) );
 
     _deltaTimeBox = new QDoubleSpinBox( );
     _deltaTimeBox->setMinimum( 0.00000001 );
@@ -1131,7 +1132,7 @@ namespace visimpl
 
     _alphaNormalButton = new QRadioButton( "Normal" );
     _alphaAccumulativeButton = new QRadioButton( "Accumulative" );
-    _openGLWidget->SetAlphaBlendingAccumulative( false );
+    _neon.globalUpdater->setAccumulativeMode( false );
 
     _buttonClearSelection = new QPushButton( "Discard" );
     _buttonClearSelection->setEnabled( false );
@@ -1431,13 +1432,13 @@ namespace visimpl
     _toolBoxOptions->addItem( _objectInspectorGB , tr( "Inspector" ));
 
     connect( _objectInspectorGB , SIGNAL( simDataChanged( )) ,
-             _openGLWidget , SLOT( updateData( )));
+             this , SLOT( updateParticleSystem( )) );
 
     connect( _objectInspectorGB , SIGNAL( simDataChanged( )) ,
-             _summary , SLOT( UpdateHistograms( )));
+             _summary , SLOT( UpdateHistograms( )) );
 
     connect( _objectInspectorGB , SIGNAL( simDataChanged( )) ,
-             this , SLOT( configureComponents( )));
+             this , SLOT( configureComponents( )) );
 
     verticalLayout->setAlignment( Qt::AlignTop );
     verticalLayout->addWidget( _modeSelectionWidget );
@@ -1448,99 +1449,96 @@ namespace visimpl
 
     this->addDockWidget( Qt::RightDockWidgetArea , _simConfigurationDock );
 
-    connect( _modeSelectionWidget , SIGNAL( currentChanged( int )) ,
-             _openGLWidget , SLOT( setMode( int )));
+    connect( _modeSelectionWidget , SIGNAL( currentIndexChanged( int )) ,
+             this , SLOT( changeModeFromSelection( int )) );
 
-    connect( _openGLWidget , SIGNAL( attributeStatsComputed( void )) , this ,
-             SLOT( updateAttributeStats( void )));
+    // TODO connect( _comboAttribSelection , SIGNAL( currentIndexChanged( int )) ,
+    //         _openGLWidget , SLOT( selectAttrib( int )) );
 
-    connect( _comboAttribSelection , SIGNAL( currentIndexChanged( int )) ,
-             _openGLWidget , SLOT( selectAttrib( int )));
-
-    connect( comboShader , SIGNAL( currentIndexChanged( int )) , _openGLWidget ,
-             SLOT( changeShader( int )));
+    connect( comboShader , SIGNAL( currentIndexChanged( int )) ,
+             this , SLOT( changeShaderFromSelection( int )) );
 
     connect( _tfWidget , SIGNAL( colorChanged( void )) , this ,
-             SLOT( UpdateSimulationColorMapping( void )));
+             SLOT( UpdateSimulationColorMapping( void )) );
     connect( _tfWidget , SIGNAL( sizeChanged( void )) , this ,
-             SLOT( UpdateSimulationSizeFunction( void )));
+             SLOT( UpdateSimulationSizeFunction( void )) );
     connect( _tfWidget , SIGNAL( previewColor( void )) , this ,
-             SLOT( PreviewSimulationColorMapping( void )));
+             SLOT( PreviewSimulationColorMapping( void )) );
     connect( _tfWidget , SIGNAL( previewColor( void )) , this ,
-             SLOT( PreviewSimulationSizeFunction( void )));
+             SLOT( PreviewSimulationSizeFunction( void )) );
 
     connect( buttonSelectionManager , SIGNAL( clicked( void )) , this ,
-             SLOT( dialogSelectionManagement( void )));
+             SLOT( dialogSelectionManagement( void )) );
 
     connect( _circuitScaleX , SIGNAL( valueChanged( double )) , this ,
-             SLOT( updateCircuitScaleValue( void )));
+             SLOT( updateParticleSystem( void )) );
 
     connect( _circuitScaleY , SIGNAL( valueChanged( double )) , this ,
-             SLOT( updateCircuitScaleValue( void )));
+             SLOT( updateParticleSystem( void )) );
 
     connect( _circuitScaleZ , SIGNAL( valueChanged( double )) , this ,
-             SLOT( updateCircuitScaleValue( void )));
+             SLOT( updateParticleSystem( void )) );
 
     connect( _deltaTimeBox , SIGNAL( valueChanged( double )) , this ,
-             SLOT( updateSimDeltaTime( void )));
+             SLOT( updateSimDeltaTime( void )) );
 
     connect( _timeStepsPSBox , SIGNAL( valueChanged( double )) , this ,
-             SLOT( updateSimTimestepsPS( void )));
+             SLOT( updateSimTimestepsPS( void )) );
 
     connect( _decayBox , SIGNAL( valueChanged( double )) , this ,
-             SLOT( updateSimulationDecayValue( void )));
+             SLOT( updateSimulationDecayValue( void )) );
 
     connect( _stepByStepDurationBox , SIGNAL( valueChanged( double )) , this ,
-             SLOT( updateSimStepByStepDuration( void )));
+             SLOT( updateSimStepByStepDuration( void )) );
 
-    connect( _alphaNormalButton , SIGNAL( toggled( bool )) , this ,
-             SLOT( AlphaBlendingToggled( void )));
+    connect( _alphaAccumulativeButton , SIGNAL( toggled( bool )) , this ,
+             SLOT( AlphaBlendingToggled( bool )) );
 
     // Clipping planes
 
     _checkClipping->setChecked( true );
     connect( _checkClipping , SIGNAL( stateChanged( int )) , this ,
-             SLOT( clippingPlanesActive( int )));
+             SLOT( clippingPlanesActive( int )) );
     _checkClipping->setChecked( false );
 
     _checkShowPlanes->setChecked( true );
-    connect( _checkShowPlanes , SIGNAL( stateChanged( int )) , _openGLWidget ,
-             SLOT( paintClippingPlanes( int )));
+    // TODO connect( _checkShowPlanes , SIGNAL( stateChanged( int )) , _openGLWidget ,
+    //         SLOT( paintClippingPlanes( int )) );
 
     connect( _buttonSelectionFromClippingPlanes , SIGNAL( clicked( void )) ,
-             this , SLOT( selectionFromPlanes( void )));
+             this , SLOT( selectionFromPlanes( void )) );
 
     connect( _buttonResetPlanes , SIGNAL( clicked( void )) , this ,
-             SLOT( clippingPlanesReset( void )));
+             SLOT( clippingPlanesReset( void )) );
 
     connect( _spinBoxClippingDist , SIGNAL( editingFinished( void )) , this ,
-             SLOT( spinBoxValueChanged( void )));
+             SLOT( spinBoxValueChanged( void )) );
 
     connect( _spinBoxClippingHeight , SIGNAL( editingFinished( void )) , this ,
-             SLOT( spinBoxValueChanged( void )));
+             SLOT( spinBoxValueChanged( void )) );
 
     connect( _spinBoxClippingWidth , SIGNAL( editingFinished( void )) , this ,
-             SLOT( spinBoxValueChanged( void )));
+             SLOT( spinBoxValueChanged( void )) );
 
     connect( _frameClippingColor , SIGNAL( clicked( )) , this ,
-             SLOT( colorSelectionClicked( )));
+             SLOT( colorSelectionClicked( )) );
 
     connect( _buttonClearSelection , SIGNAL( clicked( void )) , this ,
-             SLOT( clearSelection( void )));
+             SLOT( clearSelection( void )) );
 
     connect( _buttonAddGroup , SIGNAL( clicked( void )) , this ,
-             SLOT( addGroupFromSelection( )));
+             SLOT( addGroupFromSelection( )) );
 
     connect( _buttonImportGroups , SIGNAL( clicked( void )) , this ,
-             SLOT( dialogSubsetImporter( void )));
+             SLOT( dialogSubsetImporter( void )) );
 
     connect( _buttonClearGroups , SIGNAL( clicked( void )) , this ,
-             SLOT( clearGroups( void )));
+             SLOT( clearGroups( void )) );
 
     connect( _buttonLoadGroups , SIGNAL( clicked( void )) , this ,
-             SLOT( loadGroups( )));
+             SLOT( loadGroups( )) );
     connect( _buttonSaveGroups , SIGNAL( clicked( void )) , this ,
-             SLOT( saveGroups( )));
+             SLOT( saveGroups( )) );
 
     _alphaNormalButton->setChecked( true );
     _simConfigurationDock->setEnabled( false );
@@ -1548,29 +1546,32 @@ namespace visimpl
 
   void MainWindow::_initSummaryWidget( void )
   {
-    const auto simType = _openGLWidget->player( )->simulationType( );
+    auto* player = _model.getPlayer( ).value_or( nullptr );
+    if ( player == nullptr ) return;
+
+    const auto simType = player->simulationType( );
 
     if ( simType == simil::TSimSpikes )
     {
       simil::SpikesPlayer* spikesPlayer =
-        dynamic_cast< simil::SpikesPlayer* >( _openGLWidget->player( ));
+        dynamic_cast< simil::SpikesPlayer* >( player );
 
       _summary->Init( spikesPlayer->data( ));
 
-      _summary->simulationPlayer( _openGLWidget->player( ));
+      _summary->simulationPlayer( player );
       _summary->show( );
     }
   }
 
-  void MainWindow::UpdateSimulationSlider( float percentage )
+  void MainWindow::updateSimulationSlider( float percentage )
   {
-    if ( !_openGLWidget || !_openGLWidget->player( ))
-      return;
+    auto* player = _model.getPlayer( ).value_or( nullptr );
+    if ( player == nullptr ) return;
 
     _startTimeLabel->setText(
-      QString::number( _openGLWidget->currentTime( ) , 'f' , 3 ));
+      QString::number( player->currentTime( ) , 'f' , 3 ));
     _endTimeLabel->setText(
-      QString::number( _openGLWidget->player( )->endTime( ) , 'f' , 3 ));
+      QString::number( player->endTime( ) , 'f' , 3 ));
 
     const int total = _simSlider->maximum( ) - _simSlider->minimum( );
     const int position = ( percentage * total ) + _simSlider->minimum( );
@@ -1585,54 +1586,66 @@ namespace visimpl
 
   void MainWindow::UpdateSimulationColorMapping( void )
   {
-    _openGLWidget->changeSimulationColorMapping( _tfWidget->getColors( ));
+    _neon.domainManager->getSelectionCluster( )
+      ->setGradient( _tfWidget->getColors( ));
   }
 
   void MainWindow::PreviewSimulationColorMapping( void )
   {
-    _openGLWidget->changeSimulationColorMapping(
-      _tfWidget->getPreviewColors( ));
+    _neon.domainManager->getSelectionCluster( )
+      ->setGradient( _tfWidget->getPreviewColors( ));
   }
 
   void MainWindow::changeEditorColorMapping( void )
   {
-    _tfWidget->setColorPoints( _openGLWidget->getSimulationColorMapping( ));
+    _tfWidget->setColorPoints( _neon.domainManager->getSelectionCluster( )
+                                 ->getGradientAsTransferFunction( ));
   }
 
   void MainWindow::changeEditorSizeFunction( void )
   {
-    _tfWidget->setSizeFunction( _openGLWidget->getSimulationSizeFunction( ));
+    _tfWidget->setSizeFunction(
+      _neon.domainManager->getSelectionCluster( )->getParticleSize( ));
   }
 
   void MainWindow::UpdateSimulationSizeFunction( void )
   {
-    _openGLWidget->changeSimulationSizeFunction(
-      _tfWidget->getSizeFunction( ));
+    _neon.domainManager->getSelectionCluster( )
+      ->setParticleSize( _tfWidget->getSizeFunction( ));
   }
 
   void MainWindow::PreviewSimulationSizeFunction( void )
   {
-    _openGLWidget->changeSimulationSizeFunction( _tfWidget->getSizePreview( ));
+    _neon.domainManager->getSelectionCluster( )
+      ->setParticleSize( _tfWidget->getSizePreview( ));
   }
 
   void MainWindow::changeEditorSimDeltaTime( void )
   {
-    _deltaTimeBox->setValue( _openGLWidget->simulationDeltaTime( ));
+    auto* player = _model.getPlayer( ).value_or( nullptr );
+    if ( player == nullptr ) return;
+
+    _deltaTimeBox->setValue( player->deltaTime( ));
   }
 
   void MainWindow::updateSimDeltaTime( void )
   {
-    _openGLWidget->simulationDeltaTime( _deltaTimeBox->value( ));
+    auto* player = _model.getPlayer( ).value_or( nullptr );
+    if ( player == nullptr ) return;
+
+    player->deltaTime( _deltaTimeBox->value( ));
   }
 
   void MainWindow::changeEditorSimTimestepsPS( void )
   {
-    _timeStepsPSBox->setValue( _openGLWidget->simulationStepsPerSecond( ));
+    _timeStepsPSBox->setValue( 1.0f / _neon.player->getUpdateDelay( ));
   }
 
   void MainWindow::updateSimTimestepsPS( void )
   {
-    _openGLWidget->simulationStepsPerSecond( _timeStepsPSBox->value( ));
+    float value = _timeStepsPSBox->value( );
+    if ( value < std::numeric_limits< float >::epsilon( )) return;
+    _neon.player->setUpdateDelay( value );
   }
 
   void MainWindow::setCircuitSizeScaleFactor( vec3 scaleFactor )
@@ -1641,83 +1654,55 @@ namespace visimpl
     _circuitScaleY->blockSignals( true );
     _circuitScaleZ->blockSignals( true );
 
-    _circuitScaleX->setValue( scaleFactor.x );
-    _circuitScaleY->setValue( scaleFactor.y );
-    _circuitScaleZ->setValue( scaleFactor.z );
+    _circuitScaleX->setValue( scaleFactor.x( ));
+    _circuitScaleY->setValue( scaleFactor.y( ));
+    _circuitScaleZ->setValue( scaleFactor.z( ));
 
     _circuitScaleX->blockSignals( true );
     _circuitScaleY->blockSignals( true );
     _circuitScaleZ->blockSignals( true );
-
-    _openGLWidget->circuitScaleFactor( scaleFactor );
+    updateParticleSystem( );
   }
 
   vec3 MainWindow::getCircuitSizeScaleFactor( void ) const
   {
-    return _openGLWidget->circuitScaleFactor( );
-  }
-
-  void MainWindow::changeCircuitScaleValue( void )
-  {
-    auto scale = _openGLWidget->circuitScaleFactor( );
-
-    _circuitScaleX->blockSignals( true );
-    _circuitScaleY->blockSignals( true );
-    _circuitScaleZ->blockSignals( true );
-
-    _circuitScaleX->setValue( scale.x );
-    _circuitScaleY->setValue( scale.y );
-    _circuitScaleZ->setValue( scale.z );
-
-    _circuitScaleX->blockSignals( false );
-    _circuitScaleY->blockSignals( false );
-    _circuitScaleZ->blockSignals( false );
-  }
-
-  void MainWindow::updateCircuitScaleValue( void )
-  {
-    vec3 scale{ _circuitScaleX->value( ) , _circuitScaleY->value( ) ,
-                _circuitScaleZ->value( ) };
-    _openGLWidget->circuitScaleFactor( scale );
+    return { _circuitScaleX->value( ) ,
+             _circuitScaleY->value( ) ,
+             _circuitScaleZ->value( ) };
   }
 
   void MainWindow::changeEditorDecayValue( void )
   {
-    _decayBox->setValue( _openGLWidget->getSimulationDecayValue( ));
+    _decayBox->setValue( _neon.domainManager->getDecay( ));
   }
 
   void MainWindow::updateSimulationDecayValue( void )
   {
-    _openGLWidget->changeSimulationDecayValue( _decayBox->value( ));
+    _neon.domainManager->setDecay( _decayBox->value( ));
   }
 
   void MainWindow::changeEditorStepByStepDuration( void )
   {
-    _stepByStepDurationBox->setValue(
-      _openGLWidget->simulationStepByStepDuration( ));
+    // TODO
+    //_stepByStepDurationBox->setValue(
+    //  _opeLnGLWidget->simulationStepByStepDuration( ));
   }
 
   void MainWindow::updateSimStepByStepDuration( void )
   {
-    _openGLWidget->simulationStepByStepDuration(
-      _stepByStepDurationBox->value( ));
+    // TODO
+    //_openLGLWidget->simulationStepByStepDuration(
+    //  _stepByStepDurationBox->value( ));
   }
 
-  void MainWindow::AlphaBlendingToggled( void )
+  void MainWindow::AlphaBlendingToggled( bool active )
   {
-    if ( _alphaNormalButton->isChecked( ))
-    {
-      _openGLWidget->SetAlphaBlendingAccumulative( false );
-    }
-    else
-    {
-      _openGLWidget->SetAlphaBlendingAccumulative( true );
-    }
+    _neon.globalUpdater->setAccumulativeMode( active );
   }
 
   void MainWindow::updateAttributeStats( void )
   {
-    if ( !_domainManager )
+    if ( _neon.domainManager == nullptr )
       return;
 
     QLayoutItem* item;
@@ -1727,7 +1712,7 @@ namespace visimpl
       delete item->widget( );
     }
 
-    auto& stats = _domainManager->getAttributeClusters( );
+    auto& stats = _neon.domainManager->getAttributeClusters( );
 
     for ( const auto& group: stats )
     {
@@ -1749,7 +1734,7 @@ namespace visimpl
 
       auto c = group->getGradient( ).at( 0 ).second;
       QColor qC;
-      qC.fromRgbF( c.r , c.g , c.b , c.a );
+      qC.fromRgbF( c.x( ) , c.y( ) , c.z( ) , c.w( ));
 
       QFrame* frame = new QFrame( );
       frame->setStyleSheet( "background-color: " + qC.name( ));
@@ -1788,9 +1773,9 @@ namespace visimpl
 
     auto position = std::get< T_PART_POSITION >( pickingInfo );
 
-    QString posText = "( " + QString::number( position.x ) + ", " +
-                      QString::number( position.y ) + ", " +
-                      QString::number( position.z ) + " )";
+    QString posText = "( " + QString::number( position.x( ) + ", " +
+                      QString::number( position.y( ) + ", " +
+                      QString::number( position.z( ) + " )";
 
     _labelPosition->setText( posText );
 
@@ -1801,16 +1786,16 @@ namespace visimpl
 
   void MainWindow::clippingPlanesReset( void )
   {
-    _openGLWidget->clippingPlanesReset( );
+    //_openGLWidget->clippingPlanesReset( );
 
     _resetClippingParams( );
   }
 
   void MainWindow::_resetClippingParams( void )
   {
-    _spinBoxClippingDist->setValue( _openGLWidget->clippingPlanesDistance( ));
-    _spinBoxClippingHeight->setValue( _openGLWidget->clippingPlanesHeight( ));
-    _spinBoxClippingWidth->setValue( _openGLWidget->clippingPlanesWidth( ));
+    //_spinBoxClippingDist->setValue( _openGLWidget->clippingPlanesDistance( ));
+    //_spinBoxClippingHeight->setValue( _openGLWidget->clippingPlanesHeight( ));
+    //_spinBoxClippingWidth->setValue( _openGLWidget->clippingPlanesWidth( ));
   }
 
   void MainWindow::clippingPlanesActive( int state )
@@ -1825,38 +1810,39 @@ namespace visimpl
     _frameClippingColor->setEnabled( active );
     _buttonSelectionFromClippingPlanes->setEnabled( active );
 
-    _openGLWidget->clippingPlanes( active );
+    //_openGLWidget->clippingPlanes( active );
 
     _resetClippingParams( );
   }
 
   void MainWindow::spinBoxValueChanged( void )
   {
-    auto spinBox = dynamic_cast< QDoubleSpinBox* >( sender( ));
-
-    if ( spinBox == _spinBoxClippingDist )
-      _openGLWidget->clippingPlanesDistance( spinBox->value( ));
-    else if ( spinBox == _spinBoxClippingHeight )
-      _openGLWidget->clippingPlanesHeight( spinBox->value( ));
-    else if ( spinBox == _spinBoxClippingWidth )
-      _openGLWidget->clippingPlanesWidth( spinBox->value( ));
+    //auto spinBox = dynamic_cast< QDoubleSpinBox* >( sender( ));
+//
+    //if ( spinBox == _spinBoxClippingDist )
+    //  _openGLWidget->clippingPlanesDistance( spinBox->value( ));
+    //else if ( spinBox == _spinBoxClippingHeight )
+    //  _openGLWidget->clippingPlanesHeight( spinBox->value( ));
+    //else if ( spinBox == _spinBoxClippingWidth )
+    //  _openGLWidget->clippingPlanesWidth( spinBox->value( ));
   }
 
-  void MainWindow::showInactive( bool show )
+  void MainWindow::showInactive( bool )
   {
-    _openGLWidget->showInactive( show );
+    // TODO _domainManager->showInactive( show );
   }
 
   void MainWindow::playAtButtonClicked( void )
   {
-    if ( !_openGLWidget || !_openGLWidget->player( ))
+    auto* player = _model.getPlayer( ).value_or( nullptr );
+
+    if ( !player )
       return;
 
     bool ok;
-    auto player = _openGLWidget->player( );
     double result = QInputDialog::getDouble(
       this , tr( "Set simulation time to play:" ) , tr( "Simulation time" ) ,
-      static_cast<double>(_openGLWidget->currentTime( )) ,
+      static_cast<double>(player->currentTime( )) ,
       static_cast<double>(player->data( )->startTime( )) ,
       static_cast<double>(player->data( )->endTime( )) , 3 , &ok ,
       Qt::Popup );
@@ -1889,30 +1875,30 @@ namespace visimpl
 
   void MainWindow::colorSelectionClicked( void )
   {
-    QPushButton* button = dynamic_cast< QPushButton* >( sender( ));
-
-    if ( button == _frameClippingColor )
-    {
-      QColor current = _openGLWidget->clippingPlanesColor( );
-      if ( _showDialog( current , "Select planes color" ))
-      {
-        _openGLWidget->clippingPlanesColor( current );
-      }
-    }
+    //QPushButton* button = dynamic_cast< QPushButton* >( sender( ));
+//
+    //if ( button == _frameClippingColor )
+    //{
+    //  QColor current = _openGLWidget->clippingPlanesColor( );
+    //  if ( _showDialog( current , "Select planes color" ))
+    //  {
+    //    _openGLWidget->clippingPlanesColor( current );
+    //  }
+    //}
   }
 
   void MainWindow::selectionFromPlanes( void )
   {
-    if ( !_openGLWidget )
-      return;
-
-    auto ids = _openGLWidget->getPlanesContainedElements( );
-    visimpl::GIDUSet selectedSet( ids.begin( ) , ids.end( ));
-
-    if ( selectedSet.empty( ))
-      return;
-
-    setSelection( selectedSet , SRC_PLANES );
+    //if ( !_openGLWidget )
+    //  return;
+//
+    //auto ids = _openGLWidget->getPlanesContainedElements( );
+    //visimpl::GIDUSet selectedSet( ids.begin( ) , ids.end( ));
+//
+    //if ( selectedSet.empty( ))
+    //  return;
+//
+    //setSelection( selectedSet , SRC_PLANES );
   }
 
   void MainWindow::selectionManagerChanged( void )
@@ -1922,7 +1908,7 @@ namespace visimpl
 
   void MainWindow::_updateSelectionGUI( void )
   {
-    auto selection = _domainManager->getSelectionCluster( );
+    auto selection = _neon.domainManager->getSelectionCluster( );
     auto size = selection->getNeuronIds( ).size( );
 
     _buttonAddGroup->setEnabled( size != 0 );
@@ -1937,9 +1923,8 @@ namespace visimpl
     if ( source_ == SRC_UNDEFINED )
       return;
 
-    _domainManager->setSelection( selectedSet ,
-                                  _openGLWidget->getGidPositions( ));
-    _openGLWidget->setSelectedGIDs( selectedSet );
+    _neon.domainManager->setSelection(
+      selectedSet , _model.particles.getPositions( ));
 
     if ( source_ != SRC_WIDGET )
       _selectionManager->setSelected( selectedSet );
@@ -1949,11 +1934,11 @@ namespace visimpl
 
   void MainWindow::clearSelection( void )
   {
-    if ( _openGLWidget )
+    auto player = _model.getPlayer( ).value_or( nullptr );
+    if ( player )
     {
-      _domainManager->setSelection( _openGLWidget->player( )->gids( ) ,
-                                    _openGLWidget->getGidPositions( ));
-      _openGLWidget->clearSelection( );
+      _neon.domainManager->setSelection(
+        player->gids( ) , _model.particles.getPositions( ));
       _selectionManager->clearSelection( );
 
       _buttonAddGroup->setEnabled( false );
@@ -2010,18 +1995,15 @@ namespace visimpl
   void
   MainWindow::_onSelectionEvent( lexis::data::ConstSelectedIDsPtr selected )
   {
-    if ( _openGLWidget )
+    std::vector< uint32_t > ids = selected->getIdsVector( );
+
+    visimpl::GIDUSet selectedSet( ids.begin( ) , ids.end( ));
+
+    setSelection( selectedSet , SRC_EXTERNAL );
+
+    if ( _ui->actionAddZeroEQhistograms->isChecked( ))
     {
-      std::vector< uint32_t > ids = selected->getIdsVector( );
-
-      visimpl::GIDUSet selectedSet( ids.begin( ) , ids.end( ));
-
-      setSelection( selectedSet , SRC_EXTERNAL );
-
-      if ( _ui->actionAddZeroEQhistograms->isChecked( ))
-      {
-        addGroupFromSelection( );
-      }
+      addGroupFromSelection( );
     }
   }
 
@@ -2048,7 +2030,7 @@ namespace visimpl
     TTransferFunction gradient;
     if ( groupColor == QColor{ 0 , 0 , 0 } )
     {
-      const auto colors = _openGLWidget->colorPalette( ).colors( );
+      const auto colors = _model.defaultColorPalette.colors( );
       const auto paletteIdx = currentIndex % colors.size( );
       const auto color = colors[ paletteIdx ].toRgb( );
       const auto variations = generateColorPair( color );
@@ -2087,17 +2069,17 @@ namespace visimpl
     tfWidget->addPreset( TransferFunctionWidget::Preset( presetName , stops ));
 
     connect( tfWidget , SIGNAL( colorChanged( )) ,
-             this , SLOT( onGroupColorChanged( )));
+             this , SLOT( onGroupColorChanged( )) );
     connect( tfWidget , SIGNAL( sizeChanged( )) ,
-             this , SLOT( onGroupColorChanged( )));
+             this , SLOT( onGroupColorChanged( )) );
     connect( tfWidget , SIGNAL( previewColor( )) ,
-             this , SLOT( onGroupPreview( )));
+             this , SLOT( onGroupPreview( )) );
 
     QCheckBox* visibilityCheckbox = new QCheckBox( "active" );
     visibilityCheckbox->setChecked( group->isActive( ));
 
     connect( visibilityCheckbox , SIGNAL( clicked( )) , this ,
-             SLOT( checkGroupsVisibility( )));
+             SLOT( checkGroupsVisibility( )) );
 
     QString numberText = QString( "# " ).append( QString::number( size ));
 
@@ -2108,14 +2090,14 @@ namespace visimpl
                              QString::fromStdString( groupName ));
 
     connect( nameButton , SIGNAL( clicked( )) , this ,
-             SLOT( onGroupNameClicked( )));
+             SLOT( onGroupNameClicked( )) );
 
     auto deleteButton = new QPushButton( QIcon( ":/icons/close.svg" ) , "" );
     deleteButton->setProperty( GROUP_NAME_ ,
                                QString::fromStdString( groupName ));
 
     connect( deleteButton , SIGNAL( clicked( )) , this ,
-             SLOT( onGroupDeleteClicked( )));
+             SLOT( onGroupDeleteClicked( )) );
 
     auto firstLayout = new QHBoxLayout( );
     firstLayout->setMargin( 0 );
@@ -2142,24 +2124,20 @@ namespace visimpl
 
   void MainWindow::Stop( bool notify )
   {
-    if ( !_openGLWidget || !_openGLWidget->player( ))
-      return;
+    auto* player = _model.getPlayer( ).value_or( nullptr );
+    if ( !player ) return;
 
-    if ( _openGLWidget )
+
+    _neon.player->stop( );
+    _playButton->setIcon( _playIcon );
+    _startTimeLabel->setText(
+      QString::number( player->startTime( ) , 'f' , 3 ));
+
+    if ( notify )
     {
-      _openGLWidget->Stop( );
-      _playButton->setIcon( _playIcon );
-      _startTimeLabel->setText(
-        QString::number( _openGLWidget->player( )->startTime( ) , 'f' , 3 ));
-
-      _openGLWidget->playbackMode( TPlaybackMode::CONTINUOUS );
-
-      if ( notify )
-      {
 #ifdef VISIMPL_USE_GMRVLEX
-        sendZeroEQPlaybackOperation( zeroeq::gmrv::STOP );
+      sendZeroEQPlaybackOperation( zeroeq::gmrv::STOP );
 #endif
-      }
     }
   }
 
@@ -2176,9 +2154,12 @@ namespace visimpl
 
   void MainWindow::importVisualGroups( void )
   {
+    auto* player = _model.getPlayer( ).value_or( nullptr );
+    if ( !player ) return;
+
     const auto& groups = _subsetImporter->selectedSubsets( );
 
-    const auto& allGIDs = _openGLWidget->player( )->gids( );
+    const auto& allGIDs = player->gids( );
 
     auto addGroup = [ this , &allGIDs ]( const std::string& groupName )
     {
@@ -2192,16 +2173,15 @@ namespace visimpl
       };
       std::for_each( subset.cbegin( ) , subset.cend( ) , filterGIDs );
 
-      _openGLWidget->makeCurrent( );
-      const auto group = _domainManager->createGroup(
-        filteredGIDs , _openGLWidget->getGidPositions( ) , groupName );
+      const auto group = _neon.domainManager->createGroup(
+        filteredGIDs , _model.particles.getPositions( ) , groupName );
 
       const auto color = _subsetEvents->getSubsetColor( groupName );
       QColor groupColor = QColor::fromRgbF( color.x( ) , color.y( ) ,
                                             color.z( ));
 
       addGroupControls( groupName , group ,
-                        _domainManager->getAmountOfGroups( ) - 1 ,
+                        _neon.domainManager->getAmountOfGroups( ) - 1 ,
                         filteredGIDs.size( ) , groupColor );
 
       visimpl::Selection selection;
@@ -2218,7 +2198,7 @@ namespace visimpl
 
   void MainWindow::addGroupFromSelection( )
   {
-    size_t currentIndex = _domainManager->getAmountOfGroups( );
+    size_t currentIndex = _neon.domainManager->getAmountOfGroups( );
 
     QString groupName = QString( "Group " + QString::number( currentIndex ));
     if ( !_autoNameGroups )
@@ -2232,18 +2212,15 @@ namespace visimpl
       if ( !ok ) return;
     }
 
-    _openGLWidget->makeCurrent( );
-    auto group = _domainManager->createGroupFromSelection(
-      _openGLWidget->getGidPositions( ) ,
+    auto group = _neon.domainManager->createGroupFromSelection(
+      _model.particles.getPositions( ) ,
       groupName.toStdString( ));
 
     addGroupControls(
       groupName.toStdString( ) ,
       group ,
-      _domainManager->getAmountOfGroups( ) - 1 ,
-      _domainManager->getSelectionCluster( )->getNeuronIds( ).size( ));
-
-    _openGLWidget->update( );
+      _neon.domainManager->getAmountOfGroups( ) - 1 ,
+      _neon.domainManager->getSelectionCluster( )->getNeuronIds( ).size( ));
 
     visimpl::Selection selection;
 
@@ -2264,7 +2241,7 @@ namespace visimpl
       auto checkBox = std::get< gr_checkbox >( button );
       auto name = container->property( GROUP_NAME_ )
         .toString( ).toStdString( );
-      auto group = _openGLWidget->domainManager( )->getGroup( name );
+      auto group = _neon.domainManager->getGroup( name );
 
       if ( checkBox->isChecked( ) != group->isActive( ))
       {
@@ -2275,8 +2252,6 @@ namespace visimpl
 
       ++counter;
     }
-
-    _openGLWidget->update( );
   }
 
   void MainWindow::PlayPause( bool notify )
@@ -2296,13 +2271,6 @@ namespace visimpl
 
     _playButton->setIcon( _pauseIcon );
 
-    if ( _openGLWidget )
-    {
-      if ( _openGLWidget->playbackMode( ) == TPlaybackMode::STEP_BY_STEP &&
-           _openGLWidget->completedStep( ))
-        _openGLWidget->playbackMode( TPlaybackMode::CONTINUOUS );
-    }
-
     if ( notify )
     {
 #ifdef VISIMPL_USE_GMRVLEX
@@ -2320,8 +2288,14 @@ namespace visimpl
 
     _playButton->setIcon( _playIcon );
 
-    _startTimeLabel->setText(
-      QString::number( _openGLWidget->player( )->currentTime( ) , 'f' , 3 ));
+    auto* player = _model.getPlayer( ).value_or( nullptr );
+
+    if ( player )
+    {
+      _startTimeLabel->setText(
+        QString::number( player->currentTime( ) , 'f' , 3 ));
+
+    }
 
     if ( notify )
     {
@@ -2338,8 +2312,8 @@ namespace visimpl
     if ( notify )
     {
 #ifdef VISIMPL_USE_GMRVLEX
-      const auto op = repeat ? zeroeq::gmrv::ENABLE_LOOP
-                             : zeroeq::gmrv::DISABLE_LOOP;
+      const auto op = _neon.player->isLooping( ) ? zeroeq::gmrv::ENABLE_LOOP
+                                                 : zeroeq::gmrv::DISABLE_LOOP;
       sendZeroEQPlaybackOperation( op );
 #endif
     }
@@ -2347,10 +2321,9 @@ namespace visimpl
 
   void MainWindow::requestPlayAt( float timePos )
   {
-    if ( !_openGLWidget || !_openGLWidget->player( ))
-      return;
+    auto* player = _model.getPlayer( ).value_or( nullptr );
+    if ( player == nullptr )return;
 
-    auto player = _openGLWidget->player( );
     const auto tBegin = player->startTime( );
     const auto tEnd = player->endTime( );
     const auto newPosition = std::min( tEnd , std::max( tBegin , timePos ));
@@ -2365,17 +2338,11 @@ namespace visimpl
 
   void MainWindow::PlayAtPosition( bool notify )
   {
-    if ( !_openGLWidget || !_openGLWidget->player( ))
-      return;
-
     PlayAtPosition( _simSlider->sliderPosition( ) , notify );
   }
 
   void MainWindow::PlayAtPosition( int sliderPosition , bool notify )
   {
-    if ( !_openGLWidget || !_openGLWidget->player( ))
-      return;
-
     const int sMin = _simSlider->minimum( );
     const int sMax = _simSlider->maximum( );
     const float percentage =
@@ -2386,10 +2353,8 @@ namespace visimpl
 
   void MainWindow::PlayAtPercentage( float percentage , bool notify )
   {
-    if ( !_openGLWidget || !_openGLWidget->player( ))
-      return;
-
-    auto player = _openGLWidget->player( );
+    auto* player = _model.getPlayer( ).value_or( nullptr );
+    if ( player == nullptr )return;
     const auto tBegin = player->startTime( );
     const auto tEnd = player->endTime( );
     const auto timePos = ( percentage * ( tEnd - tBegin )) + tBegin;
@@ -2399,10 +2364,8 @@ namespace visimpl
 
   void MainWindow::PlayAtTime( float timePos , bool notify )
   {
-    if ( !_openGLWidget || !_openGLWidget->player( ))
-      return;
-
-    auto player = _openGLWidget->player( );
+    auto* player = _model.getPlayer( ).value_or( nullptr );
+    if ( player == nullptr ) return;
     const auto tBegin = player->startTime( );
     const auto tEnd = player->endTime( );
     const auto newPosition = std::max( tBegin , std::min( tEnd , timePos ));
@@ -2416,8 +2379,7 @@ namespace visimpl
 
     _playButton->setIcon( _pauseIcon );
 
-    _openGLWidget->PlayAt( newPosition );
-    _openGLWidget->playbackMode( TPlaybackMode::CONTINUOUS );
+    _neon.player->playAt( newPosition );
     _startTimeLabel->setText(
       QString::number( player->currentTime( ) , 'f' , 3 ));
 
@@ -2454,30 +2416,21 @@ namespace visimpl
 
   void MainWindow::PreviousStep( bool /*notify*/ )
   {
-    if ( !_openGLWidget || !_openGLWidget->player( ))
-      return;
-
-    _playButton->setIcon( _pauseIcon );
-    _openGLWidget->player( )->Play( );
-    _openGLWidget->PreviousStep( );
+    _neon.player->previousStep( );
+    if ( !_neon.player->isPlaying( ))
+      _playButton->setIcon( _pauseIcon );
   }
 
   void MainWindow::NextStep( bool /*notify*/ )
   {
-    if ( !_openGLWidget || !_openGLWidget->player( ))
-      return;
-
-    _playButton->setIcon( _pauseIcon );
-    _openGLWidget->player( )->Play( );
-    _openGLWidget->NextStep( );
+    _neon.player->nextStep( );
+    if ( !_neon.player->isPlaying( ))
+      _playButton->setIcon( _pauseIcon );
   }
 
   void MainWindow::completedStep( void )
   {
-    if ( _openGLWidget )
-    {
-      _playButton->setIcon( _playIcon );
-    }
+    _playButton->setIcon( _playIcon );
   }
 
   void MainWindow::onGroupColorChanged( )
@@ -2516,7 +2469,7 @@ namespace visimpl
                                           c.alphaF( )));
     }
 
-    const auto& groups = _domainManager->getGroups( );
+    const auto& groups = _neon.domainManager->getGroups( );
     groups.at( name )->setGradient( vec );
     groups.at( name )->setParticleSize( s );
   }
@@ -2544,13 +2497,13 @@ namespace visimpl
     m_loader->setData( type , arg_1 , arg_2 );
 
     connect( m_loader.get( ) , SIGNAL( finished( )) ,
-             this , SLOT( onDataLoaded( )));
+             this , SLOT( onDataLoaded( )) );
     connect( m_loader.get( ) , SIGNAL( progress( int )) ,
-             m_loaderDialog , SLOT( setProgress( int )));
+             m_loaderDialog , SLOT( setProgress( int )) );
     connect( m_loader.get( ) , SIGNAL( network( unsigned int )) ,
-             m_loaderDialog , SLOT( setNetwork( unsigned int )));
+             m_loaderDialog , SLOT( setNetwork( unsigned int )) );
     connect( m_loader.get( ) , SIGNAL( spikes( unsigned int )) ,
-             m_loaderDialog , SLOT( setSpikesValue( unsigned int )));
+             m_loaderDialog , SLOT( setSpikesValue( unsigned int )) );
 
     _lastOpenedNetworkFileName = QString::fromStdString( arg_1 );
     _lastOpenedSubsetsFileName = QString::fromStdString( subsetEventFile );
@@ -2657,8 +2610,12 @@ namespace visimpl
 
     setWindowTitle( "SimPart - " + filename );
 
+    loadDefaultConfigurationValues( dataType );
     _model.assignPlayer( player );
-    _openGLWidget->setPlayer( player , dataType );
+    _neon.player->init( player , _neon.domainManager.get( ));
+    updateParticleSystem( );
+    // TODO move to home
+
     _modeSelectionWidget->setCurrentIndex( 0 );
     _neon.eventContainer->setEvents( _subsetEvents );
 
@@ -2717,7 +2674,6 @@ namespace visimpl
     {
       bool ok = false;
       auto groupName = button->property( GROUP_NAME_ ).toString( );
-      //auto group = _domainManager->getGroup( groupName.toStdString( ));
 
       groupName = QInputDialog::getText( this , tr( "Group Name" ) ,
                                          tr(
@@ -2736,7 +2692,7 @@ namespace visimpl
   {
     const auto title = tr( "Load Groups" );
 
-    if ( _domainManager->getAmountOfGroups( ) > 0 )
+    if ( _neon.domainManager->getAmountOfGroups( ) > 0 )
     {
       const auto message = tr( "Loading groups from disk will erase the "
                                "current groups. Do you want to continue?" );
@@ -2838,8 +2794,6 @@ namespace visimpl
 
     QApplication::setOverrideCursor( Qt::WaitCursor );
 
-    _openGLWidget->makeCurrent( );
-
     clearGroups( );
     const auto jsonGroups = jsonObj.value( "groups" ).toArray( );
 
@@ -2869,11 +2823,11 @@ namespace visimpl
       };
       std::for_each( gidsStrings.cbegin( ) , gidsStrings.cend( ) , addGids );
 
-      auto group = _domainManager->createGroup(
+      auto group = _neon.domainManager->createGroup(
         gids ,
-        _openGLWidget->getGidPositions( ) ,
+        _model.particles.getPositions( ) ,
         name.toStdString( ));
-      auto idx = _domainManager->getAmountOfGroups( ) - 1;
+      auto idx = _neon.domainManager->getAmountOfGroups( ) - 1;
       addGroupControls( name.toStdString( ) , group , idx , gids.size( ));
       const auto active = o.value( "active" ).toBool( true );
       auto checkbox = std::get< gr_checkbox >( _groupsVisButtons.at( idx ));
@@ -2930,18 +2884,16 @@ namespace visimpl
     _groupLayout->update( );
     checkGroupsVisibility( );
 
-    bool notEmpty = _domainManager->getAmountOfGroups( ) > 0;
+    bool notEmpty = _neon.domainManager->getAmountOfGroups( ) > 0;
     _buttonClearGroups->setEnabled( notEmpty );
     _buttonSaveGroups->setEnabled( notEmpty );
-
-    _openGLWidget->update( );
 
     QApplication::restoreOverrideCursor( );
   }
 
   void MainWindow::saveGroups( )
   {
-    const auto& groups = _domainManager->getGroups( );
+    const auto& groups = _neon.domainManager->getGroups( );
     if ( groups.empty( )) return;
 
     const auto dateTime = QDateTime::currentDateTime( );
@@ -3107,7 +3059,7 @@ namespace visimpl
     delete container;
     const auto idx = std::distance( _groupsVisButtons.begin( ) , it );
 
-    _domainManager->removeGroup( name.toStdString( ));
+    _neon.domainManager->removeGroup( name.toStdString( ));
 
     _stackViz->removeSubset( idx );
 
@@ -3291,7 +3243,7 @@ namespace visimpl
                            position + ";" + radius + ";" + rotation );
 
       connect( action , SIGNAL( triggered( bool )) , this ,
-               SLOT( applyCameraPosition( )));
+               SLOT( applyCameraPosition( )) );
 
       _ui->actionCamera_Positions->menu( )->addAction( action );
     };
@@ -3450,11 +3402,15 @@ namespace visimpl
 
     auto action = new QAction( name );
 
-    const auto position = _openGLWidget->cameraPosition( );
-    action->setProperty( POSITION_KEY_ , position.toString( ));
+    auto room = _neon.room.lock( );
+    if ( room == nullptr ) return;
+
+    action->setProperty(
+      POSITION_KEY_ ,
+      QString::fromStdString( CameraPosition( room->getCamera( )).toString( )));
 
     connect( action , SIGNAL( triggered( bool )) , this ,
-             SLOT( applyCameraPosition( )));
+             SLOT( applyCameraPosition( )) );
     _ui->actionCamera_Positions->menu( )->addAction( action );
     _ui->actionCamera_Positions->setEnabled( true );
     _ui->actionSave_camera_positions->setEnabled( true );
@@ -3495,21 +3451,21 @@ namespace visimpl
   void MainWindow::applyCameraPosition( )
   {
     auto action = qobject_cast< QAction* >( sender( ));
-    if ( action )
+    auto room = _neon.room.lock( );
+    if ( action && room )
     {
       auto positionString = action->property( POSITION_KEY_ ).toString( );
-      CameraPosition position( positionString );
-      _openGLWidget->setCameraPosition( position );
+      CameraPosition position( positionString.toStdString( ));
+      position.apply( room->getCamera( ));
     }
   }
 
   void MainWindow::openRESTThroughDialog( )
   {
 #ifdef SIMIL_WITH_REST_API
-
-    if ( _alreadyConnected && _openGLWidget->player( ) != nullptr )
+    auto* player = _model.getPlayer( ).value_or( nullptr );
+    if ( _alreadyConnected && player != nullptr )
     {
-      auto player = _openGLWidget->player( );
       ReconnectRESTDialog dialog( this );
       if ( dialog.exec( ) == QDialog::Rejected )
         return;
@@ -3618,13 +3574,13 @@ namespace visimpl
     m_loader->setRESTConfiguration( o );
 
     connect( m_loader.get( ) , SIGNAL( finished( )) ,
-             this , SLOT( onDataLoaded( )));
+             this , SLOT( onDataLoaded( )) );
     connect( m_loader.get( ) , SIGNAL( progress( int )) ,
-             m_loaderDialog , SLOT( setProgress( int )));
+             m_loaderDialog , SLOT( setProgress( int )) );
     connect( m_loader.get( ) , SIGNAL( network( unsigned int )) ,
-             m_loaderDialog , SLOT( setNetwork( unsigned int )));
+             m_loaderDialog , SLOT( setNetwork( unsigned int )) );
     connect( m_loader.get( ) , SIGNAL( spikes( unsigned int )) ,
-             m_loaderDialog , SLOT( setSpikesValue( unsigned int )));
+             m_loaderDialog , SLOT( setSpikesValue( unsigned int )) );
 
     m_loader->start( );
   }
@@ -3643,11 +3599,15 @@ namespace visimpl
 #ifdef SIMIL_USE_ZEROEQ
     try
     {
-      auto eventMgr = _openGLWidget->player( )->zeqEvents( );
-      if ( eventMgr )
+      auto* player = _model.getPlayer( ).value_or( nullptr );
+      if ( player )
       {
-        eventMgr->sendPlaybackOp(
-          static_cast<zeroeq::gmrv::PlaybackOperation>(op));
+        auto* eventMgr = player->zeqEvents( );
+        if ( eventMgr )
+        {
+          eventMgr->sendPlaybackOp(
+            static_cast<zeroeq::gmrv::PlaybackOperation>(op));
+        }
       }
     }
     catch ( const std::exception& e )
@@ -3664,5 +3624,96 @@ namespace visimpl
     __attribute__((unused)) const auto unused = op; // c++17 [[maybe_unused]]
 #endif
   }
+
+  void MainWindow::loadDefaultConfigurationValues( simil::TDataType type )
+  {
+    InitialConfig config;
+    switch ( type )
+    {
+      case simil::TBlueConfig:
+        config = _initialConfigSimBlueConfig;
+        break;
+      case simil::THDF5:
+        config = _initialConfigSimH5;
+        break;
+      case simil::TCSV:
+        config = _initialConfigSimCSV;
+        break;
+      case simil::TREST:
+        config = _initialConfigSimREST;
+        break;
+      default:
+        return;
+    }
+
+    auto* player = _model.getPlayer( ).value_or( nullptr );
+    if ( player )
+    {
+      player->deltaTime( std::get< T_DELTATIME >( config ));
+    }
+    _neon.player->setUpdateDelay( 1.0f / std::get< T_STEPS_PER_SEC >( config ));
+    _neon.domainManager->setDecay( std::get< T_DECAY >( config ));
+
+    const auto scale = std::get< T_SCALE >( config );
+    setCircuitSizeScaleFactor( { scale , scale , scale } );
+  }
+
+  void MainWindow::updateParticleSystem( )
+  {
+    auto* player = _model.getPlayer( ).value_or( nullptr );
+    if ( player == nullptr ) return;
+    _model.particles = ParticleSystem( player , getCircuitSizeScaleFactor( ));
+    _neon.domainManager->setSelection( player->gids( ) ,
+                                       _model.particles.getPositions( ));
+  }
+
+#ifdef VISIMPL_USE_ZEROEQ
+
+  void MainWindow::zeroEQStartLoop( )
+  {
+    auto* player = _model.getPlayer( ).value_or( nullptr );
+    if ( player && !_zeqUri.empty( ))
+    {
+      try
+      {
+        auto& instance = ZeroEQConfig::instance( );
+        if ( !instance.isConnected( ))
+        {
+          instance.connect( _zeqUri );
+        }
+
+        player->connectZeq( instance.subscriber( ) , instance.publisher( ));
+        instance.startReceiveLoop( );
+        _zeqUri = std::string( ); // clear to avoid re-connect.
+      }
+      catch ( std::exception& e )
+      {
+        std::cerr << "Exception when initializing ZeroEQ. ";
+        std::cerr << e.what( ) << __FILE__ << ":" << __LINE__ << std::endl;
+      }
+      catch ( ... )
+      {
+        std::cerr << "Unknown exception when initializing ZeroEQ. " << __FILE__
+                  << ":" << __LINE__ << std::endl;
+      }
+    }
+  }
+
+  void MainWindow::changeModeFromSelection( int i )
+  {
+    auto mode = ( visimpl::VisualMode ) i;
+    _neon.domainManager->setMode( mode );
+    if ( mode == VisualMode::Attribute )
+    {
+      updateAttributeStats( );
+    }
+  }
+
+  void MainWindow::changeShaderFromSelection( int i ) const
+  {
+    _neon.globalUpdater->setSolidMode( i == 1 );
+  }
+
+#endif
 
 } // namespace visimpl

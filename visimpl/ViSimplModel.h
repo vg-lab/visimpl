@@ -34,6 +34,8 @@
 
 #include <sumrice/Property.h>
 
+#include <visimpl/ParticleSystem.h>
+
 namespace visimpl
 {
 
@@ -53,6 +55,8 @@ namespace visimpl
     EventContainer* eventContainer;
     scoop::ColorPalette defaultColorPalette;
 
+    ParticleSystem particles;
+
     explicit ViSimplModel( QObject* parent = nullptr )
       : backgroundColor( rush::Vec4f{ 0.0f , 0.0f , 0.0f , 1.0f } , parent )
       , clippingPlanesColor( rush::Vec4f{ 1.0f , 1.0f , 1.0f , 1.0f } , parent )
@@ -62,6 +66,7 @@ namespace visimpl
       , player( std::optional< simil::SpikesPlayer* >( ) , parent )
       , defaultColorPalette( scoop::ColorPalette::colorBrewerQualitative(
         scoop::ColorPalette::ColorBrewerQualitative::Set1 , 9 ))
+      , particles( )
     {
     }
 
@@ -73,7 +78,7 @@ namespace visimpl
 
     bool shouldShowCurrentTime( ) const;
 
-    bool shouldShowEventActivity() const;
+    bool shouldShowEventActivity( ) const;
 
     std::optional< simil::SpikesPlayer* > getPlayer( ) const;
 

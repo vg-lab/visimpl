@@ -28,7 +28,6 @@
 
 // ViSimpl
 #include <ui_visimpl.h>
-#include "OpenGLWidget.h"
 #include "VisualGroup.h"
 #include "SelectionManagerWidget.h"
 #include "SubsetImporter.h"
@@ -154,7 +153,7 @@ namespace visimpl
 
     void toggleStackVizDock( void );
 
-    void UpdateSimulationSlider( float percentage );
+    void updateSimulationSlider( float percentage );
 
     void UpdateSimulationColorMapping( void );
 
@@ -182,10 +181,6 @@ namespace visimpl
 
     void showInactive( bool show );
 
-    void changeCircuitScaleValue( void );
-
-    void updateCircuitScaleValue( void );
-
     void changeEditorDecayValue( void );
 
     void updateSimulationDecayValue( void );
@@ -194,7 +189,7 @@ namespace visimpl
 
     void updateSimStepByStepDuration( void );
 
-    void AlphaBlendingToggled( void );
+    void AlphaBlendingToggled( bool );
 
     void updateAttributeStats( void );
 
@@ -351,6 +346,12 @@ namespace visimpl
      */
     void onPlanesColorChange( const rush::Vec4f& color );
 
+    void updateParticleSystem( );
+
+    void changeModeFromSelection( int i );
+
+    void changeShaderFromSelection( int i ) const;
+
   protected:
 
     void _initSimControlDock( void );
@@ -385,19 +386,28 @@ namespace visimpl
      */
     void closeLoadingDialog( );
 
+    void loadDefaultConfigurationValues( simil::TDataType type );
+
 #ifdef VISIMPL_USE_ZEROEQ
-#ifdef VISIMPL_USE_GMRVLEX
 
-    protected slots:
-
-      void ApplyPlaybackOperation( unsigned int playbackOp );
-
-      void _zeqEventRepeat( bool repeat );
+    void zeroEQStartLoop( );
 
 #endif
 
-    protected:
-      void _onSelectionEvent( lexis::data::ConstSelectedIDsPtr );
+
+#ifdef VISIMPL_USE_ZEROEQ
+#ifdef VISIMPL_USE_GMRVLEX
+
+  protected slots:
+
+    void ApplyPlaybackOperation( unsigned int playbackOp );
+
+    void _zeqEventRepeat( bool repeat );
+
+#endif
+
+  protected:
+    void _onSelectionEvent( lexis::data::ConstSelectedIDsPtr );
 
 #endif // VISIMPL_USE_ZEROEQ
 
@@ -418,9 +428,7 @@ namespace visimpl
     QIcon _playIcon;
     QIcon _pauseIcon;
 
-    OpenGLWidget* _openGLWidget;
     QWidget* _vulkanWidget;
-    ParticleDomainManager* _domainManager;
     simil::SubsetEventManager* _subsetEvents;
     visimpl::Summary* _summary;
 
@@ -503,6 +511,10 @@ namespace visimpl
 
     std::shared_ptr< LoaderThread > m_loader; /** data loader thread. */
     LoadingDialog* m_loaderDialog;          /** data loader dialog. */
+
+#ifdef VISIMPL_USE_ZEROEQ
+    std::string _zeqUri;
+#endif
 
 #ifdef SIMIL_WITH_REST_API
 

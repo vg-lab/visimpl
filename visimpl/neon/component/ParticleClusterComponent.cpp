@@ -122,7 +122,7 @@ namespace visimpl
       auto vec = positions.find( id );
       if ( vec != positions.end( ))
       {
-        rush::Vec3f v{ vec->second.x , vec->second.y , vec->second.z };
+        rush::Vec3f v = vec->second;
         _model->uploadData( *instanceId , ParticleInstanceData{ v , inf } );
 
         min = rush::min( min , v );
@@ -141,8 +141,8 @@ namespace visimpl
     }
 
     _boundingBox = std::make_pair(
-            glm::vec3(min.x(), min.y(), min.z()) ,
-            glm::vec3(max.x(), max.y(), max.z())
+      glm::vec3( min.x( ) , min.y( ) , min.z( )) ,
+      glm::vec3( max.x( ) , max.y( ) , max.z( ))
     );
   }
 
@@ -226,6 +226,18 @@ namespace visimpl
     return *id->second;
   }
 
+  void
+  ParticleClusterComponent::setGradient( const TTransferFunction& gradient )
+  {
+    visimpl::TColorVec gColors;
+    for ( const auto& c: gradient )
+    {
+      gColors.emplace_back( c.first , colorQtToRush( c.second ));
+    }
+
+    setGradient( gColors );
+  }
+
   void ParticleClusterComponent::setGradient( const TColorVec& gradient )
   {
     _gradient = gradient;
@@ -277,6 +289,18 @@ namespace visimpl
   const TSizeFunction& ParticleClusterComponent::getParticleSize( ) const
   {
     return _sizes;
+  }
+
+  TTransferFunction
+  ParticleClusterComponent::getGradientAsTransferFunction( ) const
+  {
+    TTransferFunction gColors;
+    for ( const auto& c: _gradient )
+    {
+      gColors.emplace_back( c.first , colorRushToQt( c.second ));
+    }
+
+    return gColors;
   }
 
 

@@ -30,6 +30,8 @@ namespace visimpl
   GlobalUpdaterComponent::GlobalUpdaterComponent( )
     : _time( 0.0f )
     , _decay( 1.0f )
+    , _solidMode( false )
+    , _accumulativeMode( false )
   {
   }
 
@@ -47,7 +49,9 @@ namespace visimpl
         camera.getFrustum( ).getProjection( ) ,
         camera.getViewProjection( ) ,
         _time ,
-        _decay
+        _decay ,
+        _solidMode ? 1 : 0 ,
+        _accumulativeMode ? 1 : 0
       } );
 
 
@@ -73,6 +77,26 @@ namespace visimpl
   void GlobalUpdaterComponent::setDecay( float decay )
   {
     _decay = decay;
+  }
+
+  bool GlobalUpdaterComponent::isSolidMode( ) const
+  {
+    return _solidMode;
+  }
+
+  void GlobalUpdaterComponent::setSolidMode( bool solidMode )
+  {
+    _solidMode = solidMode;
+  }
+
+  bool GlobalUpdaterComponent::isAccumulativeMode( ) const
+  {
+    return _accumulativeMode;
+  }
+
+  void GlobalUpdaterComponent::setAccumulativeMode( bool accumulativeMode )
+  {
+    _accumulativeMode = accumulativeMode;
   }
 
 }

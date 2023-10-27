@@ -75,6 +75,10 @@ common_find_package( scoop REQUIRED )
 common_find_package( acuterecorder REQUIRED )
 common_find_package( Vulkan REQUIRED )
 
+include(neon/CMake/CMakeRC.cmake)
+include_directories(neon)
+include_directories(neon/src)
+
 if ( VISIMPL_WITH_OPENMP )
   common_find_package( OpenMP )
 endif()
@@ -93,6 +97,7 @@ list( APPEND VISIMPL_DEPENDENT_LIBRARIES
   Qt5OpenGL
   Boost
   acuterecorder
+  rush
   neon
 )
 
@@ -126,8 +131,6 @@ if (SIMIL_WITH_REST_API)
 endif()
 
 common_find_package_post()
-include(neon/CMake/CMakeRC.cmake)
-include_directories(neon/src)
 
 add_subdirectory( sumrice )
 add_subdirectory( visimpl )

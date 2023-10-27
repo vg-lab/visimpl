@@ -38,8 +38,8 @@ namespace visimpl
   enum class VisualMode
   {
     Selection = 0 ,
-    Groups ,
-    Attribute ,
+    Groups = 1 ,
+    Attribute = 2 ,
     Undefined
   };
 
@@ -57,8 +57,7 @@ namespace visimpl
 
     VisualMode _mode;
 
-    std::shared_ptr< neon::Material > _defaultMaterial;
-    std::shared_ptr< neon::Material > _accumulationMaterial;
+    std::shared_ptr< neon::Material > _material;
     neon::IdentifiableWrapper< neon::GameObject > _gameObject;
 
     Cluster _selectionCluster;
@@ -74,8 +73,7 @@ namespace visimpl
 
     ParticleDomainManager(
       neon::Room* room ,
-      std::shared_ptr< neon::FrameBuffer > blendFrameBuffer ,
-      std::shared_ptr< neon::FrameBuffer > swapFrameBuffer ,
+      std::shared_ptr< neon::Material > material ,
       GlobalUpdater globalUpdater );
 
     [[nodiscard]] neon::Room* getRoom( ) const;
@@ -113,15 +111,6 @@ namespace visimpl
       const std::vector< QColor >& colors ,
       const tGidPosMap& positions ,
       tNeuronAttributes attribute );
-
-
-    bool isAccumulativeModeEnabled( ) const;
-
-    void enableAccumulativeMode( bool enabled );
-
-    bool isSolidModeEnabled( ) const;
-
-    void enableSolidMode( bool enabled );
 
     const tBoundingBox& getBoundingBox( ) const;
 

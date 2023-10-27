@@ -34,7 +34,6 @@ set(VISIMPL_SOURCES
   visimpl.ui
   resources.qrc
   MainWindow.cpp
-  OpenGLWidget.cpp
   VisualGroup.cpp
   SelectionManagerWidget.cpp
   SubsetImporter.cpp
@@ -42,6 +41,8 @@ set(VISIMPL_SOURCES
   Dialogs.cpp
   ViSimplModel.cpp
   EventContainer.cpp
+  ParticleSystem.cpp
+  CameraPosition.cpp
 
   particlelab/NeuronParticle.cpp
   particlelab/StaticGradientModel.cpp
@@ -62,7 +63,6 @@ set(VISIMPL_SOURCES
 
 set(VISIMPL_HEADERS
   ${PROJECT_BINARY_DIR}/include/visimpl/version.h
-  OpenGLWidget.h
   MainWindow.h
   VisualGroup.h
   SelectionManagerWidget.h
@@ -71,6 +71,8 @@ set(VISIMPL_HEADERS
   Dialogs.h
   ViSimplModel.h
   EventContainer.h
+  ParticleSystem.h
+  CameraPosition.h
 
   particlelab/ParticleLabShaders.h
   particlelab/NeuronParticle.h
@@ -92,14 +94,15 @@ set(VISIMPL_HEADERS
 
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
+file(GLOB_RECURSE SHADERS shaders/*)
+
+message("AAAAAAAAAAAAAA ${SHADERS}")
+
 cmrc_add_resource_library(
         visimpl_shaders
         NAMESPACE shaders
         WHENCE shaders
-        shaders/particle.vert
-        shaders/particle.frag
-        shaders/screen.vert
-        shaders/screen.frag
+        ${SHADERS}
 )
 
 set(VISIMPL_LINK_LIBRARIES
@@ -112,6 +115,7 @@ set(VISIMPL_LINK_LIBRARIES
   sumrice
   scoop
   acuterecorder
+  rush
   neon
   visimpl_shaders
 )
