@@ -346,7 +346,9 @@ namespace visimpl
      */
     void onPlanesColorChange( const rush::Vec4f& color );
 
-    void updateParticleSystem( );
+    void initParticleSystem( );
+
+    void updateParticleSystemPositions( );
 
     void changeModeFromSelection( int i );
 

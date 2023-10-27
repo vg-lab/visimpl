@@ -88,7 +88,7 @@ void visimpl::PlayerComponent::nextStep( )
   if ( _player == nullptr ) return;
   _player->Pause( );
   _player->GoTo( _player->currentTime( ) + _player->deltaTime( ));
-  sendUpdate( true );
+  sendUpdate( false );
 }
 
 void visimpl::PlayerComponent::previousStep( )
@@ -141,4 +141,9 @@ const visimpl::PlayerComponentSignals&
 visimpl::PlayerComponent::getSignals( ) const
 {
   return _signals;
+}
+
+void visimpl::PlayerComponent::forceUpdate( ) const
+{
+  sendUpdate( true );
 }

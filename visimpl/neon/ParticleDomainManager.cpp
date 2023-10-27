@@ -147,6 +147,14 @@ namespace visimpl
     };
   }
 
+  void ParticleDomainManager::clearGroups( )
+  {
+    for ( const auto& item: _groupClusters )
+    {
+      item.second->destroy( );
+    }
+    _groupClusters.clear( );
+  }
 
   void ParticleDomainManager::selectAttribute(
     const std::vector< QColor >& colors ,
@@ -186,6 +194,17 @@ namespace visimpl
       _attributeClusters[ name ] = cluster;
       i++;
     }
+  }
+
+  void ParticleDomainManager::clearAttributes( )
+  {
+    for ( const auto& item: _attributeClusters )
+    {
+      item.second->destroy( );
+    }
+    _attributeClusters.clear( );
+    _attributeTypeGids.clear( );
+    _attributeNames.clear( );
   }
 
   const tBoundingBox& ParticleDomainManager::getBoundingBox( ) const
@@ -354,5 +373,20 @@ namespace visimpl
   ParticleDomainManager::getAttributeClusters( ) const
   {
     return _attributeClusters;
+  }
+
+  void
+  ParticleDomainManager::updatePositions( const tGidPosMap& positions ) const
+  {
+    _selectionCluster->updatePositions( positions );
+    for ( const auto& item: _groupClusters )
+    {
+      item.second->updatePositions( positions );
+    }
+
+    for ( const auto& item: _attributeClusters )
+    {
+      item.second->updatePositions( positions );
+    }
   }
 }

@@ -96,8 +96,6 @@ include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
 file(GLOB_RECURSE SHADERS shaders/*)
 
-message("AAAAAAAAAAAAAA ${SHADERS}")
-
 cmrc_add_resource_library(
         visimpl_shaders
         NAMESPACE shaders

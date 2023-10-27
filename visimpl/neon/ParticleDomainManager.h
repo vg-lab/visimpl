@@ -105,12 +105,16 @@ namespace visimpl
 
     void removeGroup( const std::string& name );
 
+    void clearGroups( );
+
     const std::map< std::string , Cluster >& getAttributeClusters( ) const;
 
     void selectAttribute(
       const std::vector< QColor >& colors ,
       const tGidPosMap& positions ,
       tNeuronAttributes attribute );
+
+    void clearAttributes( );
 
     const tBoundingBox& getBoundingBox( ) const;
 
@@ -130,6 +134,8 @@ namespace visimpl
                             const brion::BlueConfig* blueConfig );
 
 #endif
+
+    void updatePositions( const tGidPosMap& positions ) const;
 
     void processInput(
       const simil::SpikesCRange& spikes , bool killParticles );

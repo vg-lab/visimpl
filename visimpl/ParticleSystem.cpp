@@ -52,12 +52,12 @@ namespace visimpl
     _boundingBox = { positions[ 0 ] * scale , positions[ 0 ] * scale };
     _positions.reserve( positions.size( ));
     auto it = ids.cbegin( );
-    for ( const auto& position: positions )
+    for ( const auto& p: positions )
     {
-      auto p = position * scale;
-      _positions.emplace( *it++ , p );
-      _boundingBox.first = rush::min( _boundingBox.first , p );
-      _boundingBox.second = rush::max( _boundingBox.second , p );
+      auto position = p * scale;
+      _positions.emplace( *it++ , position );
+      _boundingBox.first = rush::min( _boundingBox.first , position );
+      _boundingBox.second = rush::max( _boundingBox.second , position );
     }
   }
 
@@ -77,7 +77,7 @@ namespace visimpl
     for ( const auto& p: positions )
     {
       auto position = rush::Vec3f( p.x( ) , p.y( ) , p.z( )) * scale;
-      _positions.emplace( *it++ , p );
+      _positions.emplace( *it++ , position );
       _boundingBox.first = rush::min( _boundingBox.first , position );
       _boundingBox.second = rush::max( _boundingBox.second , position );
     }

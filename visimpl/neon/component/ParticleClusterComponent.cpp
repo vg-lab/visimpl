@@ -90,12 +90,10 @@ namespace visimpl
     }
     _neuronInstances.clear( );
 
-    float inf = -std::numeric_limits< float >::infinity( );
+    float inf = std::numeric_limits< float >::infinity( );
 
-    float minLimit = std::numeric_limits< float >::min( );
-    float maxLimit = std::numeric_limits< float >::max( );
-    rush::Vec3f min( maxLimit , maxLimit , maxLimit );
-    rush::Vec3f max( minLimit , minLimit , minLimit );
+    rush::Vec3f min( inf , inf , inf );
+    rush::Vec3f max = -min;
 
     for ( const uint32_t& id: gids )
     {
@@ -303,5 +301,16 @@ namespace visimpl
     return gColors;
   }
 
+  void ParticleClusterComponent::updatePositions(
+    const visimpl::tGidPosMap& positions ) const
+  {
+    for ( const auto [id , neonId]: _neuronInstances )
+    {
+      ParticleInstanceData data = *_model->
+        fetchData< ParticleInstanceData >( *neonId );
+      data.position = positions[ id ];
+      _model->uploadData( id , data );
+    }
+  }
 
 }

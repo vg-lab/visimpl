@@ -94,9 +94,11 @@ namespace visimpl
 
     void setGradient( const TColorVec& gradient );
 
-    void setGradient( const TTransferFunction & gradient );
+    void setGradient( const TTransferFunction& gradient );
 
     void setParticleSize( const TSizeFunction& size );
+
+    void updatePositions( const tGidPosMap& positions ) const;
 
   private:
 
@@ -105,7 +107,7 @@ namespace visimpl
       const std::vector< std::pair< float , T >>& gradient ,
       float t )
     {
-      if ( gradient.empty( )) return T();
+      if ( gradient.empty( )) return T( );
       int size = static_cast<int>(gradient.size( ));
       int first = size - 1;
       for ( int i = 0; i < size; i++ )
@@ -124,8 +126,9 @@ namespace visimpl
       float end = gradient[ first + 1 ].first;
       float normalizedT = ( t - start ) / ( end - start );
 
-      return rush::mix( gradient[ first ].second , gradient[ first + 1 ].second ,
-                       normalizedT );
+      return rush::mix( gradient[ first ].second ,
+                        gradient[ first + 1 ].second ,
+                        normalizedT );
     }
 
   };

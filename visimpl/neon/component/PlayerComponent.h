@@ -94,6 +94,8 @@ namespace visimpl
 
     void restart( );
 
+    void forceUpdate( ) const;
+
   };
 
   REGISTER_COMPONENT( PlayerComponent , "Player" );
