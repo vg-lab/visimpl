@@ -38,6 +38,7 @@ void fetchData(float t, out vec4 color, out float size) {
 void main() {
     // Fetch time data
     float time = (global.time - timestamp) / global.decay;
+    if(time < 0.0f) time = 1.0f;
 
     float size;
     vec4 color;

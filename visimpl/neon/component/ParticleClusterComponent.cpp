@@ -306,10 +306,9 @@ namespace visimpl
   {
     for ( const auto [id , neonId]: _neuronInstances )
     {
-      ParticleInstanceData data = *_model->
-        fetchData< ParticleInstanceData >( *neonId );
-      data.position = positions[ id ];
-      _model->uploadData( id , data );
+      auto data = *_model->fetchData< ParticleInstanceData >( *neonId );
+      data.position = positions.at( id );
+      _model->uploadData( *neonId , data );
     }
   }
 

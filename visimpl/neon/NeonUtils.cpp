@@ -295,19 +295,19 @@ namespace visimpl
     auto f = room->getCamera( ).getFrustum( );
     room->getCamera( ).setFrustum( f.withNear( 10 ).withFar( 100000 ));
 
-    auto updaterGO = room->newGameObject( );
-    updaterGO->setName( "Updater" );
-    auto updater = updaterGO->newComponent< GlobalUpdaterComponent >( );
-    updaterGO->newComponent< PerformanceComponent >( );
-    updaterGO->newComponent< neon::DebugOverlayComponent >( true , 100 );
-    model.globalUpdater = updater;
-
     auto playerGO = room->newGameObject( );
     playerGO->setName( "Player" );
     auto player = playerGO->newComponent< PlayerComponent >( );
     auto events = playerGO->newComponent< EventContainerComponent >( visimpl );
     model.player = player;
     model.eventContainer = events;
+
+    auto updaterGO = room->newGameObject( );
+    updaterGO->setName( "Updater" );
+    auto updater = updaterGO->newComponent< GlobalUpdaterComponent >( player );
+    updaterGO->newComponent< PerformanceComponent >( );
+    updaterGO->newComponent< neon::DebugOverlayComponent >( true , 100 );
+    model.globalUpdater = updater;
 
     auto movementGO = room->newGameObject( );
     movementGO->setName( "Movement" );

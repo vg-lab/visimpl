@@ -24,14 +24,18 @@
 
 #include "GlobalUpdaterComponent.h"
 
+#include <visimpl/neon/component/PlayerComponent.h>
+
 namespace visimpl
 {
 
-  GlobalUpdaterComponent::GlobalUpdaterComponent( )
+  GlobalUpdaterComponent::GlobalUpdaterComponent(
+    neon::IdentifiableWrapper< PlayerComponent > player )
     : _time( 0.0f )
     , _decay( 1.0f )
     , _solidMode( false )
     , _accumulativeMode( false )
+    , _player( player )
   {
   }
 
@@ -48,15 +52,11 @@ namespace visimpl
         camera.getView( ) ,
         camera.getFrustum( ).getProjection( ) ,
         camera.getViewProjection( ) ,
-        _time ,
+        _time + _player->getElapsedTimeAfterUpdate( ) ,
         _decay ,
         _solidMode ? 1 : 0 ,
         _accumulativeMode ? 1 : 0
       } );
-
-
-    //std::cout << camera.getPosition( ).x << ", " << camera.getPosition( ).y
-    //          << ", " << camera.getPosition( ).z << swtd::endl;
   }
 
   float GlobalUpdaterComponent::getTime( ) const

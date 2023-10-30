@@ -30,6 +30,8 @@
 namespace visimpl
 {
 
+  class PlayerComponent;
+
   class GlobalUpdaterComponent : public neon::Component
   {
 
@@ -37,6 +39,8 @@ namespace visimpl
     float _decay;
     bool _solidMode;
     bool _accumulativeMode;
+
+    neon::IdentifiableWrapper< PlayerComponent > _player;
 
   public:
 
@@ -51,7 +55,8 @@ namespace visimpl
       int accumulativeMode;
     };
 
-    GlobalUpdaterComponent( );
+    explicit GlobalUpdaterComponent(
+      neon::IdentifiableWrapper< PlayerComponent > player );
 
     void onPreDraw( ) override;
 

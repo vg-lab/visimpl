@@ -54,6 +54,7 @@ void visimpl::PlayerComponent::init(
 {
   _player = player;
   _domainManager = domainManager;
+  _elapsedTimeAfterUpdate = 0.0f;
 }
 
 void visimpl::PlayerComponent::onUpdate( float deltaTime )
@@ -146,4 +147,11 @@ visimpl::PlayerComponent::getSignals( ) const
 void visimpl::PlayerComponent::forceUpdate( ) const
 {
   sendUpdate( true );
+}
+
+float visimpl::PlayerComponent::getElapsedTimeAfterUpdate( ) const
+{
+  if(_player == nullptr) return 0.0f;
+  float relative = _elapsedTimeAfterUpdate / _updateDelay;
+  return relative * _player->deltaTime( );
 }

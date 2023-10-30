@@ -82,6 +82,8 @@ namespace visimpl
 
     void setUpdateDelay( float updateDelay );
 
+    float getElapsedTimeAfterUpdate( ) const;
+
     void nextStep( );
 
     void previousStep( );
