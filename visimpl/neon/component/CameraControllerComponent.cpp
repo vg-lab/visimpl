@@ -36,16 +36,18 @@ namespace visimpl
       rush::Quatf::angleAxis( _rotation.x( ) , { 1.0f , 0.0f , 0.0f } ));
 
     auto direction = -camera.getForward( );
-    camera.setPosition( direction * _radius );
+    camera.setPosition( _position + direction * _radius );
   }
 
   CameraControllerComponent::CameraControllerComponent( )
-    :
-    _rotation( 0.0f )
+    : _position( 0.0f )
+    , _velocity( 0.0f )
+    , _rotation( 0.0f )
     , _angularVelocity( 0.0f )
     , _radius( 2500 )
     , _radiusVelocity( 0.0f )
-    , _dragging( false )
+    , _draggingPosition( false )
+    , _draggingRotation( false )
   {
   }
 
@@ -57,7 +59,7 @@ namespace visimpl
   void CameraControllerComponent::onUpdate( float deltaTime )
   {
 
-    if ( _dragging )
+    if ( _draggingRotation )
     {
       _angularVelocity = rush::Vec2f( 0.0f ,
                                       0.0f ); // Reset when not moving.
@@ -100,6 +102,22 @@ namespace visimpl
       refresh = true;
     }
 
+
+    if ( std::abs( _velocity.x( )) > 0.01f ||
+         std::abs( _velocity.y( )) > 0.01f ||
+         std::abs( _velocity.z( )) > 0.01f )
+    {
+      // Damping force
+      constexpr float D = 10.0f;
+      auto force = -D * _velocity;
+
+      // Symplectic Euler integration!
+      _velocity += force * deltaTime;
+      _position += _velocity * deltaTime;
+      refresh = true;
+    }
+
+
     if ( refresh )
     {
       refreshCamera( );
@@ -109,8 +127,34 @@ namespace visimpl
   void CameraControllerComponent::onCursorMove(
     const neon::CursorMoveEvent& event )
   {
+    if ( _draggingRotation ) dragRotation( event );
+    if ( _draggingPosition ) dragPosition( event );
+  }
+
+  void CameraControllerComponent::onMouseButton(
+    const neon::MouseButtonEvent& event )
+  {
+    if ( event.button == neon::MouseButton::BUTTON_PRIMARY )
+    {
+      bool shift = event.isModifierActive( neon::KeyboardModifier::SHIFT );
+      bool control = event.isModifierActive( neon::KeyboardModifier::CONTROL );
+      bool active = event.action == neon::KeyboardAction::PRESS && !shift;
+
+      _draggingPosition = active && control;
+      _draggingRotation = active && !control;
+    }
+  }
+
+  void CameraControllerComponent::onScroll( const neon::ScrollEvent& event )
+  {
+    constexpr float SCALE = 1000.0f;
+    _radiusVelocity -= event.delta.y( ) * SCALE;
+  }
+
+  void
+  CameraControllerComponent::dragRotation( const neon::CursorMoveEvent& event )
+  {
     constexpr float SCALE = -0.01f;
-    if ( !_dragging ) return;
 
     rush::Vec2f delta = { static_cast<float>(event.delta.y( ) * SCALE) ,
                           static_cast<float>(event.delta.x( ) * SCALE) };
@@ -124,19 +168,21 @@ namespace visimpl
     refreshCamera( );
   }
 
-  void CameraControllerComponent::onMouseButton(
-    const neon::MouseButtonEvent& event )
+  void
+  CameraControllerComponent::dragPosition( const neon::CursorMoveEvent& event )
   {
-    if ( event.button == neon::MouseButton::BUTTON_PRIMARY )
-    {
-      _dragging = event.action == neon::KeyboardAction::PRESS &&
-                  !event.isModifierActive( neon::KeyboardModifier::SHIFT );
-    }
-  }
+    constexpr float SCALE = 1.0f;
 
-  void CameraControllerComponent::onScroll( const neon::ScrollEvent& event )
-  {
-    constexpr float SCALE = 1000.0f;
-    _radiusVelocity -= event.delta.y( ) * SCALE;
+    rush::Vec3f delta = { static_cast<float>(-event.delta.x( ) * SCALE) ,
+                          static_cast<float>(event.delta.y( ) * SCALE) ,
+                          0.0f };
+
+    delta = getGameObject( )->getRoom( )->getCamera( ).getRotation( ) * delta;
+
+    _position += delta;
+    _velocity = delta / getApplication( )
+      ->getCurrentFrameInformation( ).currentDeltaTime;
+
+    refreshCamera( );
   }
 }

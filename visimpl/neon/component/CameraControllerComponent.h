@@ -33,14 +33,20 @@ namespace visimpl
   class CameraControllerComponent : public neon::Component
   {
 
-
+    rush::Vec3f _position;
+    rush::Vec3f _velocity;
     rush::Vec2f _rotation;
     rush::Vec2f _angularVelocity;
     float _radius;
     float _radiusVelocity;
-    bool _dragging;
+    bool _draggingPosition;
+    bool _draggingRotation;
 
     void refreshCamera( );
+
+    void dragRotation( const neon::CursorMoveEvent& event );
+
+    void dragPosition( const neon::CursorMoveEvent& event );
 
   public:
 
