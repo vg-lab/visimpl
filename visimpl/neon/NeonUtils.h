@@ -55,6 +55,25 @@ namespace visimpl
 
   };
 
+  struct PlaneVertexData
+  {
+    float index;
+
+    static neon::InputDescription getDescription( );
+
+  };
+
+  struct PlaneInstanceData
+  {
+    rush::Vec3f first;
+    rush::Vec3f second;
+    rush::Vec3f third;
+    rush::Vec3f fourth;
+
+    static neon::InputDescription getDescription( );
+
+  };
+
   std::shared_ptr< neon::ShaderProgram >
   createShader( neon::Application* application ,
                 const std::string& name ,
@@ -74,6 +93,10 @@ namespace visimpl
                         const std::shared_ptr< neon::Texture >& accumulation ,
                         const std::shared_ptr< neon::Texture >& reveal );
 
+  std::shared_ptr< neon::Material >
+  createPlaneMaterial( neon::Application* app ,
+                       std::shared_ptr< neon::FrameBuffer > frameBuffer );
+
   std::shared_ptr< neon::ShaderUniformDescriptor >
   getParticleModelUniformDescriptor( neon::Application* app );
 
@@ -83,6 +106,10 @@ namespace visimpl
 
   std::shared_ptr< neon::Model >
   createScreenModel( neon::Application* app ,
+                     const std::shared_ptr< neon::Material >& material );
+
+  std::shared_ptr< neon::Model >
+  createPlaneModel( neon::Application* app ,
                      const std::shared_ptr< neon::Material >& material );
 
 

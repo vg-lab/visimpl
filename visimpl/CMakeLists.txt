@@ -43,6 +43,7 @@ set(VISIMPL_SOURCES
   EventContainer.cpp
   ParticleSystem.cpp
   CameraPosition.cpp
+  PlaneSystem.cpp
 
   particlelab/NeuronParticle.cpp
   particlelab/StaticGradientModel.cpp
@@ -59,6 +60,8 @@ set(VISIMPL_SOURCES
   neon/component/CameraControllerComponent.cpp
   neon/component/PerformanceComponent.cpp
   neon/component/EventContainerComponent.cpp
+  neon/component/PlaneSystemComponent.cpp
+  neon/component/PlanesControllerComponent.cpp
 )
 
 set(VISIMPL_HEADERS
@@ -73,6 +76,7 @@ set(VISIMPL_HEADERS
   EventContainer.h
   ParticleSystem.h
   CameraPosition.h
+  PlaneSystem.h
 
   particlelab/ParticleLabShaders.h
   particlelab/NeuronParticle.h
@@ -90,6 +94,8 @@ set(VISIMPL_HEADERS
   neon/component/CameraControllerComponent.h
   neon/component/PerformanceComponent.h
   neon/component/EventContainerComponent.h
+  neon/component/PlaneSystemComponent.h
+  neon/component/PlanesControllerComponent.h
 )
 
 include_directories(${CMAKE_CURRENT_BINARY_DIR})

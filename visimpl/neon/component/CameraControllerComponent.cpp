@@ -129,7 +129,8 @@ namespace visimpl
   {
     if ( event.button == neon::MouseButton::BUTTON_PRIMARY )
     {
-      _dragging = event.action == neon::KeyboardAction::PRESS;
+      _dragging = event.action == neon::KeyboardAction::PRESS &&
+                  !event.isModifierActive( neon::KeyboardModifier::SHIFT );
     }
   }
 

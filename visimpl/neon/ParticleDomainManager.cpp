@@ -73,6 +73,11 @@ namespace visimpl
   void ParticleDomainManager::setMode( VisualMode mode )
   {
     _mode = mode;
+    _selectionCluster->setActive( mode == VisualMode::Selection );
+    for ( const auto& item: _groupClusters )
+      item.second->setActive( mode == VisualMode::Groups );
+    for ( const auto& item: _attributeClusters )
+      item.second->setActive( mode == VisualMode::Attribute );
   }
 
   const ParticleDomainManager::Cluster&
@@ -126,6 +131,7 @@ namespace visimpl
     auto cluster = _gameObject->newComponent< ParticleClusterComponent >(
       _room->getApplication( ) , _material );
     cluster->setParticleData( gids , positions );
+    cluster->setActive( _mode == VisualMode::Groups );
     _groupClusters.insert( std::make_pair( name , cluster ));
     return cluster;
   }
@@ -142,7 +148,7 @@ namespace visimpl
     auto group = _groupClusters.find( name );
     if ( group != _groupClusters.end( ))
     {
-      group->second->destroy( );
+      group->second->destroyLater( );
       _groupClusters.erase( group );
     };
   }
@@ -176,6 +182,7 @@ namespace visimpl
       auto cluster = _gameObject->newComponent< ParticleClusterComponent >(
         _room->getApplication( ) , _material );
       cluster->setParticleData( set , positions );
+      cluster->setActive( _mode == VisualMode::Attribute );
       _groupClusters.insert( std::make_pair( name , cluster ));
 
       const auto currentIndex = i % colors.size( );
@@ -388,5 +395,60 @@ namespace visimpl
     {
       item.second->updatePositions( positions );
     }
+  }
+
+  GIDUSet ParticleDomainManager::getVisibleGIDS( ) const
+  {
+    switch ( _mode )
+    {
+      case VisualMode::Selection:
+        return _selectionCluster->getNeuronIds( );
+      case VisualMode::Groups:
+      {
+        GIDUSet set = { };
+        for ( const auto& [_ , cluster]: _groupClusters )
+        {
+          const auto& c = cluster->getNeuronIds( );
+          set.insert( c.cbegin( ) , c.cend( ));
+        }
+        return set;
+      }
+      case VisualMode::Attribute:
+      {
+        GIDUSet set = { };
+        for ( const auto& [_ , cluster]: _attributeClusters )
+        {
+          const auto& c = cluster->getNeuronIds( );
+          set.insert( c.cbegin( ) , c.cend( ));
+        }
+        return set;
+      }
+      case VisualMode::Undefined:
+      default:
+        return { };
+    }
+  }
+
+  GIDUSet ParticleDomainManager::getGIDsInsidePlanes(
+    const visimpl::PlaneSystem& planes ,
+    const tGidPosMap& positions ) const
+  {
+    auto gids = getVisibleGIDS( );
+    GIDUSet result;
+    result.reserve( gids.size( ));
+
+    auto right = planes.getRightClippingPlane( );
+    auto left = planes.getLeftClippingPlane( );
+
+    for ( const auto& id: gids )
+    {
+      rush::Vec4f pos( positions.at( id ) , 1.0f );
+      if ( right.dot( pos ) >= 0.0f && left.dot( pos ) >= 0.0f )
+      {
+        result.insert( id );
+      }
+    }
+
+    return result;
   }
 }

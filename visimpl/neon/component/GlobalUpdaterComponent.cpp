@@ -25,16 +25,19 @@
 #include "GlobalUpdaterComponent.h"
 
 #include <visimpl/neon/component/PlayerComponent.h>
+#include <visimpl/ViSimplModel.h>
 
 namespace visimpl
 {
 
   GlobalUpdaterComponent::GlobalUpdaterComponent(
+    const ViSimplModel& viSimpl ,
     neon::IdentifiableWrapper< PlayerComponent > player )
     : _time( 0.0f )
     , _decay( 1.0f )
     , _solidMode( false )
     , _accumulativeMode( false )
+    , _viSimpl( viSimpl )
     , _player( player )
   {
   }
@@ -52,10 +55,14 @@ namespace visimpl
         camera.getView( ) ,
         camera.getFrustum( ).getProjection( ) ,
         camera.getViewProjection( ) ,
+        _viSimpl.planes.getLeftClippingPlane( ) ,
+        _viSimpl.planes.getRightClippingPlane( ) ,
         _time + _player->getElapsedTimeAfterUpdate( ) ,
         _decay ,
         _solidMode ? 1 : 0 ,
-        _accumulativeMode ? 1 : 0
+        _accumulativeMode ? 1 : 0 ,
+        _viSimpl.planes.isEnabled( ) ? 1 : 0,
+        _viSimpl.planes.isShowPlanes( ) ? 1 : 0
       } );
   }
 

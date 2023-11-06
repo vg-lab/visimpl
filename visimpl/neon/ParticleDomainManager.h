@@ -35,6 +35,8 @@
 namespace visimpl
 {
 
+  class PlaneSystem;
+
   enum class VisualMode
   {
     Selection = 0 ,
@@ -127,6 +129,11 @@ namespace visimpl
     float getDecay( ) const;
 
     void setDecay( float decay );
+
+    GIDUSet getVisibleGIDS( ) const;
+
+    GIDUSet getGIDsInsidePlanes( const PlaneSystem& planes ,
+                                 const tGidPosMap& positions ) const;
 
 #ifdef SIMIL_USE_BRION
 

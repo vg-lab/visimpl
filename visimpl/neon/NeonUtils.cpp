@@ -35,6 +35,8 @@
 #include <visimpl/neon/component/CameraControllerComponent.h>
 #include <visimpl/neon/component/EventContainerComponent.h>
 #include <visimpl/neon/component/PlayerComponent.h>
+#include <visimpl/neon/component/PlaneSystemComponent.h>
+#include <visimpl/neon/component/PlanesControllerComponent.h>
 
 CMRC_DECLARE( shaders );
 
@@ -115,12 +117,18 @@ namespace visimpl
       accumulationFrameBuffer->getTextures( )[ 0 ] ,
       accumulationFrameBuffer->getTextures( )[ 1 ]
     );
+    auto planeMaterial = createPlaneMaterial( app , swapFrameBuffer );
+
     auto screenModel = createScreenModel( app , screenMaterial );
+    auto planeModel = createPlaneModel( app , planeMaterial );
 
     app->getAssets( ).store( material , neon::AssetStorageMode::PERMANENT );
     app->getAssets( ).store( screenMaterial ,
                              neon::AssetStorageMode::PERMANENT );
+    app->getAssets( ).store( planeMaterial ,
+                             neon::AssetStorageMode::PERMANENT );
     app->getAssets( ).store( screenModel , neon::AssetStorageMode::PERMANENT );
+    app->getAssets( ).store( planeModel , neon::AssetStorageMode::PERMANENT );
 
     initGameObjects( room.get( ) , visimpl , model );
 
@@ -211,6 +219,23 @@ namespace visimpl
     return material;
   }
 
+
+  std::shared_ptr< neon::Material >
+  createPlaneMaterial( neon::Application* app ,
+                       std::shared_ptr< neon::FrameBuffer > frameBuffer )
+  {
+    auto shader = createShader( app , "plane" ,
+                                "plane.vert" , "plane.frag" );
+
+    neon::MaterialCreateInfo info( std::move( frameBuffer ) , shader );
+    info.topology = neon::PrimitiveTopology::LINE_STRIP;
+    info.descriptions.vertex = PlaneVertexData::getDescription( );
+    info.descriptions.instance = PlaneInstanceData::getDescription( );
+
+    return std::make_shared< neon::Material >( app , "plane" , info );
+  }
+
+
   std::shared_ptr< neon::ShaderUniformDescriptor >
   getParticleModelUniformDescriptor( neon::Application* app )
   {
@@ -263,6 +288,26 @@ namespace visimpl
     return model;
   }
 
+  std::shared_ptr< neon::Model >
+  createPlaneModel( neon::Application* app ,
+                    const std::shared_ptr< neon::Material >& material )
+  {
+    constexpr uint32_t MAX_INSTANCES = 2;
+
+    std::vector< float > vertices = { 0.0f , 1.0f , 2.0f , 3.0f };
+    std::vector< uint32_t > indices = { 0 , 1 , 2 , 3 , 0 };
+
+    auto mesh = std::make_shared< neon::Mesh >( app , "plane" , material );
+    mesh->setMeshData( vertices , indices );
+
+    neon::ModelCreateInfo info;
+    info.meshes.push_back( mesh );
+    info.maximumInstances = MAX_INSTANCES;
+    info.defineInstanceType< PlaneInstanceData >( );
+
+    return std::make_unique< neon::Model >( app , "plane" , info );
+  }
+
 
   neon::InputDescription ParticleVertexData::getDescription( )
   {
@@ -287,6 +332,30 @@ namespace visimpl
     return description;
   }
 
+  neon::InputDescription PlaneVertexData::getDescription( )
+  {
+    neon::InputDescription description(
+      sizeof( PlaneVertexData ) ,
+      neon::InputRate::VERTEX
+    );
+    description.addAttribute( 1 , 0 );
+
+    return description;
+  }
+
+  neon::InputDescription PlaneInstanceData::getDescription( )
+  {
+    neon::InputDescription description(
+      sizeof( PlaneInstanceData ) ,
+      neon::InputRate::INSTANCE
+    );
+    description.addAttribute( 3 , 0 );
+    description.addAttribute( 3 , 12 );
+    description.addAttribute( 3 , 24 );
+    description.addAttribute( 3 , 36 );
+    return description;
+  }
+
   void initGameObjects( neon::Room* room ,
                         ViSimplModel& visimpl ,
                         NeonModel& model )
@@ -304,7 +373,8 @@ namespace visimpl
 
     auto updaterGO = room->newGameObject( );
     updaterGO->setName( "Updater" );
-    auto updater = updaterGO->newComponent< GlobalUpdaterComponent >( player );
+    auto updater = updaterGO->newComponent< GlobalUpdaterComponent >(
+      visimpl , player );
     updaterGO->newComponent< PerformanceComponent >( );
     updaterGO->newComponent< neon::DebugOverlayComponent >( true , 100 );
     model.globalUpdater = updater;
@@ -312,6 +382,18 @@ namespace visimpl
     auto movementGO = room->newGameObject( );
     movementGO->setName( "Movement" );
     movementGO->newComponent< CameraControllerComponent >( );
+
+    auto planeModel = room->getApplication( )->getAssets( ).get< neon::Model >(
+      "plane" );
+
+    if ( planeModel.has_value( ))
+    {
+      auto planeSystem = room->newGameObject( );
+      planeSystem->setName( "Plane System" );
+      planeSystem->newComponent< PlaneSystemComponent >(
+        visimpl , planeModel.value( ));
+      planeSystem->newComponent< PlanesControllerComponent >( visimpl );
+    }
 
     auto screenModel = room->getApplication( )->getAssets( ).get< neon::Model >(
       "screen" );

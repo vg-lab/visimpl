@@ -13,10 +13,14 @@ layout (set = 0, binding = 0) uniform Global {
     mat4 view;
     mat4 projection;
     mat4 viewProjection;
+    vec4 leftPlane;
+    vec4 rightPlane;
     float time;
     float decay;
     int solidMode;
     int accumulativeMode;
+    int planesEnabled;
+    int showPlanes;
 } global;
 
 // epsilon number

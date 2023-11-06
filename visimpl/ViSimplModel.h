@@ -35,6 +35,7 @@
 #include <sumrice/Property.h>
 
 #include <visimpl/ParticleSystem.h>
+#include <visimpl/PlaneSystem.h>
 
 namespace visimpl
 {
@@ -56,6 +57,7 @@ namespace visimpl
     scoop::ColorPalette defaultColorPalette;
 
     ParticleSystem particles;
+    PlaneSystem planes;
 
     explicit ViSimplModel( QObject* parent = nullptr )
       : backgroundColor( rush::Vec4f{ 0.0f , 0.0f , 0.0f , 1.0f } , parent )
@@ -67,6 +69,7 @@ namespace visimpl
       , defaultColorPalette( scoop::ColorPalette::colorBrewerQualitative(
         scoop::ColorPalette::ColorBrewerQualitative::Set1 , 9 ))
       , particles( )
+      , planes( )
     {
     }
 

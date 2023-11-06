@@ -59,7 +59,10 @@ namespace visimpl
 
   void ParticleClusterComponent::onStart( )
   {
-    getRoom( )->markUsingModel( _model.get( ));
+    if ( _active )
+    {
+      getRoom( )->markUsingModel( _model.get( ));
+    }
   }
 
   neon::Model* ParticleClusterComponent::getModel( ) const

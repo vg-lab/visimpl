@@ -32,6 +32,8 @@ namespace visimpl
 
   class PlayerComponent;
 
+  class ViSimplModel;
+
   class GlobalUpdaterComponent : public neon::Component
   {
 
@@ -40,6 +42,7 @@ namespace visimpl
     bool _solidMode;
     bool _accumulativeMode;
 
+    const ViSimplModel& _viSimpl;
     neon::IdentifiableWrapper< PlayerComponent > _player;
 
   public:
@@ -49,13 +52,18 @@ namespace visimpl
       rush::Mat4f view;
       rush::Mat4f projection;
       rush::Mat4f viewProjection;
+      rush::Vec4f leftPlane;
+      rush::Vec4f rightPlane;
       float time;
       float decay;
       int solidMode;
       int accumulativeMode;
+      int planesEnabled;
+      int showPlanes;
     };
 
     explicit GlobalUpdaterComponent(
+      const ViSimplModel& viSimpl ,
       neon::IdentifiableWrapper< PlayerComponent > player );
 
     void onPreDraw( ) override;
