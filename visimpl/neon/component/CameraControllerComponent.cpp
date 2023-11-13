@@ -30,21 +30,21 @@ namespace visimpl
   void CameraControllerComponent::refreshCamera( )
   {
     auto& camera = getGameObject( )->getRoom( )->getCamera( );
+    auto& rot = _position.rotation;
 
     camera.setRotation(
-      rush::Quatf::angleAxis( _rotation.y( ) , { 0.0f , 1.0f , 0.0f } ) *
-      rush::Quatf::angleAxis( _rotation.x( ) , { 1.0f , 0.0f , 0.0f } ));
+      rush::Quatf::angleAxis( rot.y( ) , { 0.0f , 1.0f , 0.0f } ) *
+      rush::Quatf::angleAxis( rot.x( ) , { 1.0f , 0.0f , 0.0f } ));
 
     auto direction = -camera.getForward( );
-    camera.setPosition( _position + direction * _radius );
+    camera.setPosition( _position.position + direction * _position.radius );
   }
 
   CameraControllerComponent::CameraControllerComponent( )
-    : _position( 0.0f )
+    : _position( rush::Vec3f( 0.0f ) , rush::Vec2f( 0.0f ) , 2500.0f )
+    , _home( rush::Vec3f( 0.0f ) , rush::Vec2f( 0.0f ) , 2500.0f )
     , _velocity( 0.0f )
-    , _rotation( 0.0f )
     , _angularVelocity( 0.0f )
-    , _radius( 2500 )
     , _radiusVelocity( 0.0f )
     , _draggingPosition( false )
     , _draggingRotation( false )
@@ -77,10 +77,10 @@ namespace visimpl
 
       // Symplectic Euler integration!
       _angularVelocity += force * deltaTime;
-      _rotation += _angularVelocity * deltaTime;
-      _rotation.x( ) = std::clamp( _rotation.x( ) ,
-                                   -( float ) M_PI_2 + 0.0001f ,
-                                   ( float ) M_PI_2 - 0.0001f );
+      _position.rotation += _angularVelocity * deltaTime;
+      _position.rotation.x( ) = std::clamp( _position.rotation.x( ) ,
+                                            -( float ) M_PI_2 + 0.0001f ,
+                                            ( float ) M_PI_2 - 0.0001f );
       refresh = true;
     }
 
@@ -92,10 +92,10 @@ namespace visimpl
 
       // Symplectic Euler integration!
       _radiusVelocity += force * deltaTime;
-      _radius += _radiusVelocity * deltaTime;
-      if ( _radius < 10.0f )
+      _position.radius += _radiusVelocity * deltaTime;
+      if ( _position.radius < 10.0f )
       {
-        _radius = 10.0f;
+        _position.radius = 10.0f;
         _radiusVelocity = 0.0f;
       }
 
@@ -113,7 +113,7 @@ namespace visimpl
 
       // Symplectic Euler integration!
       _velocity += force * deltaTime;
-      _position += _velocity * deltaTime;
+      _position.position += _velocity * deltaTime;
       refresh = true;
     }
 
@@ -151,6 +151,23 @@ namespace visimpl
     _radiusVelocity -= event.delta.y( ) * SCALE;
   }
 
+  void CameraControllerComponent::focusOnBoundingBox( const tBoundingBox& bb )
+  {
+    auto& camera = getRoom( )->getCamera( );
+    rush::Vec3f center = ( bb.first + bb.second ) * 0.5;
+    float side = ( bb.second - center ).length( ) * 1.75f;
+
+    float fov = std::tan( camera.getFrustum( ).getFovYRadians( ) / 2.0f);
+
+    _position.position = center;
+    _position.radius = side / fov;
+    _position.rotation = rush::Vec2f( 0.0f );
+    _velocity = rush::Vec3f( 0.0f );
+    _angularVelocity = rush::Vec2f( 0.0f );
+    _radiusVelocity = 0.0f;
+    refreshCamera( );
+  }
+
   void
   CameraControllerComponent::dragRotation( const neon::CursorMoveEvent& event )
   {
@@ -159,9 +176,10 @@ namespace visimpl
     rush::Vec2f delta = { static_cast<float>(event.delta.y( ) * SCALE) ,
                           static_cast<float>(event.delta.x( ) * SCALE) };
 
-    _rotation += delta;
-    _rotation.x( ) = std::clamp( _rotation.x( ) , -( float ) M_PI_2 + 0.0001f ,
-                                 ( float ) M_PI_2 - 0.0001f );
+    _position.rotation += delta;
+    _position.rotation.x( ) = std::clamp( _position.rotation.x( ) ,
+                                          -( float ) M_PI_2 + 0.0001f ,
+                                          ( float ) M_PI_2 - 0.0001f );
 
     _angularVelocity = delta / getApplication( )
       ->getCurrentFrameInformation( ).currentDeltaTime;
@@ -179,10 +197,21 @@ namespace visimpl
 
     delta = getGameObject( )->getRoom( )->getCamera( ).getRotation( ) * delta;
 
-    _position += delta;
+    _position.position += delta;
     _velocity = delta / getApplication( )
       ->getCurrentFrameInformation( ).currentDeltaTime;
 
+    refreshCamera( );
+  }
+
+  void CameraControllerComponent::markCurrentAsHome( )
+  {
+    _home = _position;
+  }
+
+  void CameraControllerComponent::goToHome( )
+  {
+    _position = _home;
     refreshCamera( );
   }
 }

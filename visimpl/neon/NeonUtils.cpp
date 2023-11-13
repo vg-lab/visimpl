@@ -381,7 +381,7 @@ namespace visimpl
 
     auto movementGO = room->newGameObject( );
     movementGO->setName( "Movement" );
-    movementGO->newComponent< CameraControllerComponent >( );
+    model.camera = movementGO->newComponent< CameraControllerComponent >( );
 
     auto planeModel = room->getApplication( )->getAssets( ).get< neon::Model >(
       "plane" );

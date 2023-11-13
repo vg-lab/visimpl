@@ -354,6 +354,8 @@ namespace visimpl
 
     void changeShaderFromSelection( int i ) const;
 
+    void goHome( ) const;
+
   protected:
 
     void _initSimControlDock( void );
@@ -400,16 +402,16 @@ namespace visimpl
 #ifdef VISIMPL_USE_ZEROEQ
 #ifdef VISIMPL_USE_GMRVLEX
 
-  protected slots:
+    protected slots:
 
-    void ApplyPlaybackOperation( unsigned int playbackOp );
+      void ApplyPlaybackOperation( unsigned int playbackOp );
 
-    void _zeqEventRepeat( bool repeat );
+      void _zeqEventRepeat( bool repeat );
 
 #endif
 
-  protected:
-    void _onSelectionEvent( lexis::data::ConstSelectedIDsPtr );
+    protected:
+      void _onSelectionEvent( lexis::data::ConstSelectedIDsPtr );
 
 #endif // VISIMPL_USE_ZEROEQ
 

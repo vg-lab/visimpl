@@ -26,6 +26,7 @@
 #define VISIMPL_CAMERACONTROLLERCOMPONENT_H
 
 #include <engine/Engine.h>
+#include <visimpl/types.h>
 
 namespace visimpl
 {
@@ -33,11 +34,18 @@ namespace visimpl
   class CameraControllerComponent : public neon::Component
   {
 
-    rush::Vec3f _position;
+    struct Position
+    {
+      rush::Vec3f position;
+      rush::Vec2f rotation;
+      float radius;
+    };
+
+    Position _position;
+    Position _home;
+
     rush::Vec3f _velocity;
-    rush::Vec2f _rotation;
     rush::Vec2f _angularVelocity;
-    float _radius;
     float _radiusVelocity;
     bool _draggingPosition;
     bool _draggingRotation;
@@ -61,6 +69,12 @@ namespace visimpl
     void onMouseButton( const neon::MouseButtonEvent& event ) override;
 
     void onScroll( const neon::ScrollEvent& event ) override;
+
+    void focusOnBoundingBox( const tBoundingBox& bb );
+
+    void markCurrentAsHome( );
+
+    void goToHome( );
 
   };
 

@@ -38,6 +38,8 @@ namespace visimpl
 
   class EventContainerComponent;
 
+  class CameraControllerComponent;
+
   struct NeonModel
   {
     std::weak_ptr< neon::Room > room;
@@ -45,6 +47,7 @@ namespace visimpl
 
     std::unique_ptr< ParticleDomainManager > domainManager;
 
+    neon::IdentifiableWrapper< CameraControllerComponent > camera;
     neon::IdentifiableWrapper< GlobalUpdaterComponent > globalUpdater;
     neon::IdentifiableWrapper< PlayerComponent > player;
     neon::IdentifiableWrapper< EventContainerComponent > eventContainer;
