@@ -31,17 +31,22 @@
 namespace visimpl
 {
 
+  class CameraControllerComponent;
+
   struct CameraPosition
   {
 
     rush::Vec3f position;
-    rush::Quatf rotation;
+    rush::Vec2f rotation;
+    float radius;
 
-    explicit CameraPosition( const neon::Camera& camera );
+    explicit CameraPosition(
+      const neon::IdentifiableWrapper< CameraControllerComponent >& camera );
 
     explicit CameraPosition( const std::string& data );
 
-    void apply( neon::Camera& camera ) const;
+    void apply(
+      const neon::IdentifiableWrapper< CameraControllerComponent >& camera ) const;
 
     std::string toString( ) const;
 

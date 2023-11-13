@@ -3384,7 +3384,7 @@ namespace visimpl
 
       if ( !ok ) return; // user cancelled
 
-      if ( ok && !name.isEmpty( ))
+      if ( !name.isEmpty( ))
       {
         QString tempName( name );
         int collision = 0;
@@ -3405,7 +3405,7 @@ namespace visimpl
 
     action->setProperty(
       POSITION_KEY_ ,
-      QString::fromStdString( CameraPosition( room->getCamera( )).toString( )));
+      QString::fromStdString( CameraPosition( _neon.camera ).toString( )));
 
     connect( action , SIGNAL( triggered( bool )) , this ,
              SLOT( applyCameraPosition( )) );
@@ -3454,7 +3454,7 @@ namespace visimpl
     {
       auto positionString = action->property( POSITION_KEY_ ).toString( );
       CameraPosition position( positionString.toStdString( ));
-      position.apply( room->getCamera( ));
+      position.apply( _neon.camera );
     }
   }
 

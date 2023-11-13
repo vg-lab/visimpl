@@ -157,7 +157,7 @@ namespace visimpl
     rush::Vec3f center = ( bb.first + bb.second ) * 0.5;
     float side = ( bb.second - center ).length( ) * 1.75f;
 
-    float fov = std::tan( camera.getFrustum( ).getFovYRadians( ) / 2.0f);
+    float fov = std::tan( camera.getFrustum( ).getFovYRadians( ) / 2.0f );
 
     _position.position = center;
     _position.radius = side / fov;
@@ -213,5 +213,30 @@ namespace visimpl
   {
     _position = _home;
     refreshCamera( );
+  }
+
+  const CameraControllerComponent::Position&
+  CameraControllerComponent::getPosition( ) const
+  {
+    return _position;
+  }
+
+  void CameraControllerComponent::setPosition(
+    const CameraControllerComponent::Position& position )
+  {
+    _position = position;
+    refreshCamera( );
+  }
+
+  const CameraControllerComponent::Position&
+  CameraControllerComponent::getHome( ) const
+  {
+    return _home;
+  }
+
+  void CameraControllerComponent::setHome(
+    const CameraControllerComponent::Position& home )
+  {
+    _home = home;
   }
 }

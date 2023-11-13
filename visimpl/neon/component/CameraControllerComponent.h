@@ -70,6 +70,14 @@ namespace visimpl
 
     void onScroll( const neon::ScrollEvent& event ) override;
 
+    const Position& getPosition( ) const;
+
+    void setPosition( const Position& position );
+
+    const Position& getHome( ) const;
+
+    void setHome( const Position& home );
+
     void focusOnBoundingBox( const tBoundingBox& bb );
 
     void markCurrentAsHome( );

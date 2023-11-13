@@ -27,6 +27,8 @@
 #include <ranges>
 #include <string_view>
 
+#include <visimpl/neon/component/CameraControllerComponent.h>
+
 namespace
 {
   struct StreamDotSeparator : std::numpunct< char >
@@ -40,10 +42,13 @@ namespace
 namespace visimpl
 {
 
-  CameraPosition::CameraPosition( const neon::Camera& camera )
+  CameraPosition::CameraPosition(
+    const neon::IdentifiableWrapper< CameraControllerComponent >& camera )
   {
-    position = camera.getPosition( );
-    rotation = camera.getRotation( );
+    auto& pos = camera->getPosition( );
+    position = pos.position;
+    rotation = pos.rotation;
+    radius = pos.radius;
   }
 
   CameraPosition::CameraPosition( const std::string& data )
@@ -58,20 +63,21 @@ namespace visimpl
     float values[7] = { };
 
     size_t i = 0;
-    for ( const auto& v: split )
+    for ( const auto& v : split )
     {
       std::from_chars( v.data( ) , v.end( ) , values[ i++ ] );
       if ( i >= 7 ) break;
     }
 
     position = { values[ 0 ] , values[ 1 ] , values[ 2 ] };
-    rotation = { values[ 3 ] , values[ 4 ] , values[ 5 ] , values[ 6 ] };
+    rotation = { values[ 3 ] , values[ 4 ] };
+    radius = values[ 5 ];
   }
 
-  void CameraPosition::apply( neon::Camera& camera ) const
+  void CameraPosition::apply(
+    const neon::IdentifiableWrapper< CameraControllerComponent >& camera ) const
   {
-    camera.setPosition( position );
-    camera.setRotation( rotation );
+    camera->setPosition( { position , rotation , radius } );
   }
 
   std::string CameraPosition::toString( ) const
@@ -83,7 +89,7 @@ namespace visimpl
     auto& r = rotation;
 
     stream << p.x( ) << ";" << p.y( ) << ";" << p.z( ) << ";"
-           << r.x << ";" << r.y << ";" << r.z << ";" << r.s;
+           << r.x( ) << ";" << r.y( ) << ";" << radius;
     return stream.str( );
   }
 
