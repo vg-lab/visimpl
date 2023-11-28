@@ -185,19 +185,21 @@ namespace visimpl
 
     rotate( _leftRenderPlane , _rotation );
     rotate( _rightRenderPlane , _rotation );
-    leftCenter = _rotation * leftCenter;
-    rightCenter = _rotation * rightCenter;
 
-    rush::Vec3f leftNormal = ( _center - leftCenter ).normalized( );
-    rush::Vec3f rightNormal = ( _center - rightCenter ).normalized( );
+    auto rotatedCenter = _rotation * _center;
+    auto rotatedLeftCenter = _rotation * leftCenter;
+    auto rotatedRightCenter = _rotation * rightCenter;
+
+    rush::Vec3f leftNormal = ( rotatedCenter - rotatedLeftCenter ).normalized( );
+    rush::Vec3f rightNormal = ( rotatedCenter - rotatedRightCenter ).normalized( );
 
     _leftClippingPlane = { leftNormal[ 0 ] , leftNormal[ 1 ] ,
                            leftNormal[ 2 ] ,
-                           -leftCenter.dot( leftNormal ) };
+                           -rotatedLeftCenter.dot( leftNormal ) };
 
     _rightClippingPlane = { rightNormal[ 0 ] , rightNormal[ 1 ] ,
                             rightNormal[ 2 ] ,
-                            -rightCenter.dot( rightNormal ) };
+                            -rotatedRightCenter.dot( rightNormal ) };
   }
 
   size_t PlaneSystem::getDirtyCounter( ) const
