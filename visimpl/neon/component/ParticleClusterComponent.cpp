@@ -124,7 +124,7 @@ namespace visimpl
       if ( vec != positions.end( ))
       {
         rush::Vec3f v = vec->second;
-        _model->uploadData( *instanceId , ParticleInstanceData{ v , inf } );
+        _model->uploadData( *instanceId, 0 , ParticleInstanceData{ v , inf } );
 
         min = rush::min( min , v );
         max = rush::max( max , v );
@@ -159,7 +159,7 @@ namespace visimpl
         auto instance = _neuronInstances.find( neuron );
         if ( instance == _neuronInstances.end( )) continue;
         auto data = *_model->fetchData< ParticleInstanceData >(
-          *instance->second );
+          *instance->second, 0 );
 
         auto time = spikes.find( neuron );
         if ( time != spikes.end( ))
@@ -171,7 +171,7 @@ namespace visimpl
           data.timestamp = inf;
         }
 
-        _model->uploadData( *instance->second , data );
+        _model->uploadData( *instance->second , 0, data );
       }
     }
     else
@@ -181,10 +181,10 @@ namespace visimpl
         auto instance = _neuronInstances.find( neuron );
         if ( instance == _neuronInstances.end( )) continue;
         auto data = *_model->fetchData< ParticleInstanceData >(
-          *instance->second );
+          *instance->second, 0 );
 
         data.timestamp = time;
-        _model->uploadData( *instance->second , data );
+        _model->uploadData( *instance->second, 0 , data );
       }
     }
   }
@@ -309,9 +309,9 @@ namespace visimpl
   {
     for ( const auto [id , neonId]: _neuronInstances )
     {
-      auto data = *_model->fetchData< ParticleInstanceData >( *neonId );
+      auto data = *_model->fetchData< ParticleInstanceData >( *neonId, 0);
       data.position = positions.at( id );
-      _model->uploadData( *neonId , data );
+      _model->uploadData( *neonId, 0 , data );
     }
   }
 
