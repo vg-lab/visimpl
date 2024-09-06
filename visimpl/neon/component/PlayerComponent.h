@@ -59,7 +59,9 @@ namespace visimpl
 
     PlayerComponentSignals _signals;
 
-    void sendUpdate( bool killParticles ) const;
+    std::shared_ptr<neon::Task<void>> _uploadTask;
+
+    void sendUpdate( bool killParticles );
 
   public:
 
@@ -96,7 +98,7 @@ namespace visimpl
 
     void restart( );
 
-    void forceUpdate( ) const;
+    void forceUpdate( );
 
   };
 

@@ -28,11 +28,12 @@
 
 namespace visimpl
 {
+
   PlaneSystemComponent::PlaneSystemComponent(
     const ViSimplModel& viSimpl ,
-    const std::shared_ptr < neon::Model >& model )
+    const std::shared_ptr< neon::Model >& model )
     : _viSimpl( viSimpl )
-      , _model( model )
+    , _model( model )
   {
   }
 
@@ -40,14 +41,14 @@ namespace visimpl
   {
     _model->freeInstance( *_left );
     _model->freeInstance( *_right );
-    getRoom( )->unmarkUsingModel( _model.get( ) );
+    getRoom( )->unmarkUsingModel( _model.get( ));
   }
 
   void PlaneSystemComponent::onStart( )
   {
-    getRoom( )->markUsingModel( _model.get( ) );
+    getRoom( )->markUsingModel( _model.get( ));
     auto left = _model->createInstance( );
-    if ( !left.isOk( ) )
+    if ( !left.isOk( ))
     {
       std::cerr << left.getError( ) << std::endl;
       return;
@@ -55,7 +56,7 @@ namespace visimpl
     _left = left.getResult( );
 
     auto right = _model->createInstance( );
-    if ( !right.isOk( ) )
+    if ( !right.isOk( ))
     {
       std::cerr << right.getError( ) << std::endl;
       return;
@@ -66,11 +67,12 @@ namespace visimpl
   void PlaneSystemComponent::onPreDraw( )
   {
     auto& planes = _viSimpl.planes;
-    if ( _dirtyCounter == planes.getDirtyCounter( ) ) return;
+    if ( _dirtyCounter == planes.getDirtyCounter( )) return;
     _dirtyCounter = planes.getDirtyCounter( );
 
-    _model->uploadDataRaw( *_left , 0 , planes.getLeftRenderPlane( ).data( ) );
-    _model->uploadDataRaw( *_right , 0 ,
-                           planes.getRightRenderPlane( ).data( ) );
+    _model->uploadDataRaw( *_left , 0, planes.getLeftRenderPlane( ).data( ));
+    _model->uploadDataRaw( *_right , 0, planes.getRightRenderPlane( ).data( ));
   }
+
+
 }

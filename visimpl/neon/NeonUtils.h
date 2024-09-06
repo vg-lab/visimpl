@@ -46,9 +46,17 @@ namespace visimpl
 
   };
 
-  struct ParticleInstanceData
+  struct ParticleInstancePosition
   {
     rush::Vec3f position;
+    float timestamp;
+
+    static neon::InputDescription getDescription( );
+
+  };
+
+  struct ParticleInstanceTimestamp
+  {
     float timestamp;
 
     static neon::InputDescription getDescription( );

@@ -24,27 +24,34 @@
 
 #include "PlayerComponent.h"
 
+#include <functional>
 #include <visimpl/neon/ParticleDomainManager.h>
 
-void
-visimpl::PlayerComponent::sendUpdate( bool killParticles ) const
+void visimpl::PlayerComponent::sendUpdate( bool killParticles )
 {
-  _domainManager->processInput( _player->spikesNow( ) , killParticles );
-  _domainManager->setTime( _player->currentTime( ));
+  auto task = getApplication( )->getTaskRunner( ).executeAsync(
+    [this, killParticles, task = _uploadTask]
+    {
+      if ( task != nullptr ) task->wait( );
+      _domainManager->processInput( _player->spikesNow( ) , killParticles );
+    }
+  );
+
+  _uploadTask = task;
+  _domainManager->setTime( _player->currentTime( ) );
 
 #ifdef VISIMPL_USE_ZEROEQ
   _player->sendCurrentTimestamp( );
 #endif
-
-  emit _signals.onPlayerUpdated( _player->GetRelativeTime( ));
+  emit _signals.onPlayerUpdated( _player->GetRelativeTime( ) );
 }
 
 visimpl::PlayerComponent::PlayerComponent( )
   : _player( nullptr )
-  , _domainManager( nullptr )
-  , _updateDelay( 1.0f )
-  , _elapsedTimeAfterUpdate( 0.0f )
-  , _signals( )
+    , _domainManager( nullptr )
+    , _updateDelay( 1.0f )
+    , _elapsedTimeAfterUpdate( 0.0f )
+    , _signals( )
 {
 }
 
@@ -59,7 +66,7 @@ void visimpl::PlayerComponent::init(
 
 void visimpl::PlayerComponent::onUpdate( float deltaTime )
 {
-  if ( !isPlaying( )) return;
+  if ( !isPlaying( ) ) return;
   _elapsedTimeAfterUpdate += deltaTime;
   if ( _elapsedTimeAfterUpdate < _updateDelay ) return;
   _elapsedTimeAfterUpdate = 0.0f;
@@ -88,7 +95,7 @@ void visimpl::PlayerComponent::nextStep( )
 {
   if ( _player == nullptr ) return;
   _player->Pause( );
-  _player->GoTo( _player->currentTime( ) + _player->deltaTime( ));
+  _player->GoTo( _player->currentTime( ) + _player->deltaTime( ) );
   sendUpdate( false );
 }
 
@@ -96,7 +103,7 @@ void visimpl::PlayerComponent::previousStep( )
 {
   if ( _player == nullptr ) return;
   _player->Pause( );
-  _player->GoTo( _player->currentTime( ) - _player->deltaTime( ));
+  _player->GoTo( _player->currentTime( ) - _player->deltaTime( ) );
   sendUpdate( true );
 }
 
@@ -144,14 +151,14 @@ visimpl::PlayerComponent::getSignals( ) const
   return _signals;
 }
 
-void visimpl::PlayerComponent::forceUpdate( ) const
+void visimpl::PlayerComponent::forceUpdate( )
 {
   sendUpdate( true );
 }
 
 float visimpl::PlayerComponent::getElapsedTimeAfterUpdate( ) const
 {
-  if(_player == nullptr) return 0.0f;
+  if ( _player == nullptr ) return 0.0f;
   float relative = _elapsedTimeAfterUpdate / _updateDelay;
   return relative * _player->deltaTime( );
 }

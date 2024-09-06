@@ -33,30 +33,30 @@ namespace
 
 namespace visimpl
 {
-
   ParticleDomainManager::ParticleDomainManager(
     neon::Room* room ,
-    std::shared_ptr< neon::Material > material ,
+    std::shared_ptr < neon::Material > material ,
     GlobalUpdater globalUpdater )
     : _room( room )
-    , _globalUpdater( globalUpdater )
-    , _mode( VisualMode::Selection )
-    , _material( material )
-    , _gameObject( _room->newGameObject( ))
-    , _selectionCluster( _gameObject->newComponent< ParticleClusterComponent >(
-      _room->getApplication( ) , material ))
-    , _groupClusters( )
-    , _attributeClusters( )
-    , _attributeNames( )
-    , _attributeTypeGids( )
-    , _accumulativeMode( false )
-    , _solidMode( false )
+      , _globalUpdater( globalUpdater )
+      , _mode( VisualMode::Selection )
+      , _material( material )
+      , _gameObject( _room->newGameObject( ) )
+      , _selectionCluster(
+        _gameObject->newComponent < ParticleClusterComponent >(
+          _room->getApplication( ) , material ) )
+      , _groupClusters( )
+      , _attributeClusters( )
+      , _attributeNames( )
+      , _attributeTypeGids( )
+      , _accumulativeMode( false )
+      , _solidMode( false )
   {
     TColorVec colors;
-    colors.emplace_back( 0.0f , glm::vec4( 0.0f , 1.0f , 0.0f , 0.2f ));
-    colors.emplace_back( 0.35f , glm::vec4( 1.0f , 0.0f , 0.0f , 0.5f ));
-    colors.emplace_back( 0.7f , glm::vec4( 1.0f , 1.0f , 0.0f , 0.5f ));
-    colors.emplace_back( 1.0f , glm::vec4( 0.0f , 0.0f , 1.0f , 0.5f ));
+    colors.emplace_back( 0.0f , glm::vec4( 0.0f , 1.0f , 0.0f , 0.2f ) );
+    colors.emplace_back( 0.35f , glm::vec4( 1.0f , 0.0f , 0.0f , 0.5f ) );
+    colors.emplace_back( 0.7f , glm::vec4( 1.0f , 1.0f , 0.0f , 0.5f ) );
+    colors.emplace_back( 1.0f , glm::vec4( 0.0f , 0.0f , 1.0f , 0.5f ) );
     _selectionCluster->setGradient( colors );
   }
 
@@ -74,9 +74,9 @@ namespace visimpl
   {
     _mode = mode;
     _selectionCluster->setActive( mode == VisualMode::Selection );
-    for ( const auto& item: _groupClusters )
+    for ( const auto& item : _groupClusters )
       item.second->setActive( mode == VisualMode::Groups );
-    for ( const auto& item: _attributeClusters )
+    for ( const auto& item : _attributeClusters )
       item.second->setActive( mode == VisualMode::Attribute );
   }
 
@@ -89,7 +89,7 @@ namespace visimpl
   void ParticleDomainManager::setSelection( const TGIDSet& gids ,
                                             const tGidPosMap& positions )
   {
-    GIDUSet set( gids.begin( ) , gids.end( ));
+    GIDUSet set( gids.begin( ) , gids.end( ) );
     _selectionCluster->setParticleData( set , positions );
   }
 
@@ -104,7 +104,7 @@ namespace visimpl
     return _groupClusters.size( );
   }
 
-  const std::map< std::string , ParticleDomainManager::Cluster >&
+  const std::map < std::string , ParticleDomainManager::Cluster >&
   ParticleDomainManager::getGroups( ) const
   {
     return _groupClusters;
@@ -122,17 +122,17 @@ namespace visimpl
                                       const std::string& name )
   {
     auto old = _groupClusters.find( name );
-    if ( old != _groupClusters.end( ))
+    if ( old != _groupClusters.end( ) )
     {
       old->second->setParticleData( gids , positions );
       return old->second;
     }
 
-    auto cluster = _gameObject->newComponent< ParticleClusterComponent >(
+    auto cluster = _gameObject->newComponent < ParticleClusterComponent >(
       _room->getApplication( ) , _material );
     cluster->setParticleData( gids , positions );
     cluster->setActive( _mode == VisualMode::Groups );
-    _groupClusters.insert( std::make_pair( name , cluster ));
+    _groupClusters.insert( std::make_pair( name , cluster ) );
     return cluster;
   }
 
@@ -146,7 +146,7 @@ namespace visimpl
   void ParticleDomainManager::removeGroup( const std::string& name )
   {
     auto group = _groupClusters.find( name );
-    if ( group != _groupClusters.end( ))
+    if ( group != _groupClusters.end( ) )
     {
       group->second->destroyLater( );
       _groupClusters.erase( group );
@@ -155,7 +155,7 @@ namespace visimpl
 
   void ParticleDomainManager::clearGroups( )
   {
-    for ( const auto& item: _groupClusters )
+    for ( const auto& item : _groupClusters )
     {
       item.second->destroy( );
     }
@@ -163,7 +163,7 @@ namespace visimpl
   }
 
   void ParticleDomainManager::selectAttribute(
-    const std::vector< QColor >& colors ,
+    const std::vector < QColor >& colors ,
     const tGidPosMap& positions ,
     tNeuronAttributes attribute )
   {
@@ -173,30 +173,29 @@ namespace visimpl
     auto& typeGids = _attributeTypeGids[ attribute ];
 
     uint32_t i = 0;
-    for ( const auto& name: names )
+    for ( const auto& name : names )
     {
-
       auto& gids = typeGids[ i ];
-      GIDUSet set( gids.begin( ) , gids.end( ));
+      GIDUSet set( gids.begin( ) , gids.end( ) );
 
-      auto cluster = _gameObject->newComponent< ParticleClusterComponent >(
+      auto cluster = _gameObject->newComponent < ParticleClusterComponent >(
         _room->getApplication( ) , _material );
       cluster->setParticleData( set , positions );
       cluster->setActive( _mode == VisualMode::Attribute );
-      _groupClusters.insert( std::make_pair( name , cluster ));
+      _groupClusters.insert( std::make_pair( name , cluster ) );
 
       const auto currentIndex = i % colors.size( );
       const auto color = colors[ currentIndex ].toRgb( );
       const auto variations = generateColorPair( color );
 
-      auto toGLM = [ ]( const QColor& c )
+      auto toGLM = [ ] ( const QColor& c )
       {
-        return glm::vec4( c.redF( ) , c.greenF( ) , c.blueF( ) , c.alphaF( ));
+        return glm::vec4( c.redF( ) , c.greenF( ) , c.blueF( ) , c.alphaF( ) );
       };
 
       TColorVec colorVariation;
-      colorVariation.emplace_back( 0.0f , toGLM( variations.first ));
-      colorVariation.emplace_back( 1.0f , toGLM( variations.second ));
+      colorVariation.emplace_back( 0.0f , toGLM( variations.first ) );
+      colorVariation.emplace_back( 1.0f , toGLM( variations.second ) );
       cluster->setGradient( colorVariation );
       _attributeClusters[ name ] = cluster;
       i++;
@@ -205,7 +204,7 @@ namespace visimpl
 
   void ParticleDomainManager::clearAttributes( )
   {
-    for ( const auto& item: _attributeClusters )
+    for ( const auto& item : _attributeClusters )
     {
       item.second->destroy( );
     }
@@ -231,7 +230,7 @@ namespace visimpl
 
   void ParticleDomainManager::addTime( float time , float endTime )
   {
-    setTime( std::fmod( getTime( ) + time , endTime ));
+    setTime( std::fmod( getTime( ) + time , endTime ) );
   }
 
   float ParticleDomainManager::getDecay( ) const
@@ -251,10 +250,10 @@ namespace visimpl
     const brion::BlueConfig* blueConfig )
   {
     if ( blueConfig == nullptr ) return;
-    brion::Circuit circuit( blueConfig->getCircuitSource( ));
+    brion::Circuit circuit( blueConfig->getCircuitSource( ) );
     uint32_t attributes = brion::NEURON_COLUMN_GID |
-                          brion::NEURON_MTYPE |
-                          brion::NEURON_ETYPE;
+      brion::NEURON_MTYPE |
+      brion::NEURON_ETYPE;
     const auto& attributeData = circuit.get( gids , attributes );
 
     auto rawMorphoNames = circuit.getTypes(
@@ -266,28 +265,29 @@ namespace visimpl
     _attributeNames[ T_TYPE_FUNCTION ] = rawFuncNames;
     auto& morphoNames = _attributeNames[ T_TYPE_MORPHO ];
     auto& funcNames = _attributeNames[ T_TYPE_FUNCTION ];
-    std::sort( morphoNames.begin( ) , morphoNames.end( ));
-    std::sort( funcNames.begin( ) , funcNames.end( ));
+    std::sort( morphoNames.begin( ) , morphoNames.end( ) );
+    std::sort( funcNames.begin( ) , funcNames.end( ) );
 
-    morphoNames.erase( std::unique( morphoNames.begin( ) , morphoNames.end( )) ,
-                       morphoNames.end( ));
-    funcNames.erase( std::unique( funcNames.begin( ) , funcNames.end( )) ,
-                     funcNames.end( ));
+    morphoNames.erase(
+      std::unique( morphoNames.begin( ) , morphoNames.end( ) ) ,
+      morphoNames.end( ) );
+    funcNames.erase( std::unique( funcNames.begin( ) , funcNames.end( ) ) ,
+                     funcNames.end( ) );
 
     _attributeTypeGids[ T_TYPE_MORPHO ] =
-      std::vector< std::vector< uint32_t > >( morphoNames.size( ));
+      std::vector < std::vector < uint32_t > >( morphoNames.size( ) );
     _attributeTypeGids[ T_TYPE_FUNCTION ] =
-      std::vector< std::vector< uint32_t > >( funcNames.size( ));
+      std::vector < std::vector < uint32_t > >( funcNames.size( ) );
     auto& morphoSets = _attributeTypeGids[ T_TYPE_MORPHO ];
     auto& funcSets = _attributeTypeGids[ T_TYPE_FUNCTION ];
 
 
     uint32_t i = 0;
-    for ( const auto& gid: gids )
+    for ( const auto& gid : gids )
     {
-      auto morphoType = boost::lexical_cast< unsigned int >(
+      auto morphoType = boost::lexical_cast < unsigned int >(
         attributeData[ i ][ 1 ] );
-      auto functionType = boost::lexical_cast< unsigned int >(
+      auto functionType = boost::lexical_cast < unsigned int >(
         attributeData[ i ][ 2 ] );
 
       auto& morphoName = rawMorphoNames[ morphoType ];
@@ -295,11 +295,11 @@ namespace visimpl
 
       int morphoIndex = std::distance(
         morphoNames.begin( ) ,
-        std::find( morphoNames.begin( ) , morphoNames.end( ) , morphoName ));
+        std::find( morphoNames.begin( ) , morphoNames.end( ) , morphoName ) );
 
       int funcIndex = std::distance(
         funcNames.begin( ) ,
-        std::find( funcNames.begin( ) , funcNames.end( ) , funcName ));
+        std::find( funcNames.begin( ) , funcNames.end( ) , funcName ) );
 
 
       morphoSets[ morphoIndex ].push_back( gid );
@@ -317,27 +317,27 @@ namespace visimpl
   {
     switch ( _mode )
     {
-      case VisualMode::Selection:
-        processSelectionSpikes( spikes , killParticles );
-        break;
-      case VisualMode::Groups:
-        processGroupSpikes( spikes , killParticles );
-        break;
-      case VisualMode::Attribute:
-        processAttributeSpikes( spikes , killParticles );
-        break;
-      default:
-        break;
+    case VisualMode::Selection:
+      processSelectionSpikes( spikes , killParticles );
+      break;
+    case VisualMode::Groups:
+      processGroupSpikes( spikes , killParticles );
+      break;
+    case VisualMode::Attribute:
+      processAttributeSpikes( spikes , killParticles );
+      break;
+    default:
+      break;
     }
   }
 
-  std::unordered_map< uint32_t , float >
+  std::unordered_map < uint32_t , float >
   ParticleDomainManager::parseInput( const simil::SpikesCRange& spikes )
   {
-    std::unordered_map< uint32_t , float > result;
+    std::unordered_map < uint32_t , float > result;
 
-    for ( simil::SpikesCIter spike = spikes.first;
-          spike != spikes.second; ++spike )
+    for ( simil::SpikesCIter spike = spikes.first ;
+          spike != spikes.second ; ++spike )
     {
       if ( result.count( spike->second ) == 0 )
       {
@@ -351,32 +351,56 @@ namespace visimpl
     const simil::SpikesCRange& spikes ,
     bool killParticles )
   {
+    auto holder = _room->getApplication( )->getCommandManager( ).
+                         fetchCommandPool( );
+    auto buffer = holder.getPool( ).beginCommandBuffer( true );
+
     _selectionCluster->processSpikes( parseInput( spikes ) , killParticles );
+    _selectionCluster->getModel( )->flush( buffer );
+
+    buffer->end( );
+    buffer->submit( );
   }
 
   void ParticleDomainManager::processGroupSpikes(
     const simil::SpikesCRange& spikes ,
     bool killParticles )
   {
+    auto holder = _room->getApplication( )->getCommandManager( ).
+                         fetchCommandPool( );
+    auto buffer = holder.getPool( ).beginCommandBuffer( true );
+
     auto input = parseInput( spikes );
-    for ( const auto& item: _groupClusters )
+    for ( const auto& item : _groupClusters )
     {
       item.second->processSpikes( input , killParticles );
+      item.second->getModel( )->flush( buffer );
     }
+
+    buffer->end( );
+    buffer->submit( );
   }
 
   void ParticleDomainManager::processAttributeSpikes(
     const simil::SpikesCRange& spikes ,
     bool killParticles )
   {
+    auto holder = _room->getApplication( )->getCommandManager( ).
+                         fetchCommandPool( );
+    auto buffer = holder.getPool( ).beginCommandBuffer( true );
+
     auto input = parseInput( spikes );
-    for ( const auto& item: _attributeClusters )
+    for ( const auto& item : _attributeClusters )
     {
       item.second->processSpikes( input , killParticles );
+      item.second->getModel( )->flush( buffer );
     }
+
+    buffer->end( );
+    buffer->submit( );
   }
 
-  const std::map< std::string , ParticleDomainManager::Cluster >&
+  const std::map < std::string , ParticleDomainManager::Cluster >&
   ParticleDomainManager::getAttributeClusters( ) const
   {
     return _attributeClusters;
@@ -385,47 +409,57 @@ namespace visimpl
   void
   ParticleDomainManager::updatePositions( const tGidPosMap& positions ) const
   {
+    auto holder = _room->getApplication( )->getCommandManager( ).
+                         fetchCommandPool( );
+    auto buffer = holder.getPool( ).beginCommandBuffer( true );
+
     _selectionCluster->updatePositions( positions );
-    for ( const auto& item: _groupClusters )
+    _selectionCluster->getModel( )->flush( buffer );
+    for ( const auto& item : _groupClusters )
     {
       item.second->updatePositions( positions );
+      item.second->getModel( )->flush( buffer );
     }
 
-    for ( const auto& item: _attributeClusters )
+    for ( const auto& item : _attributeClusters )
     {
       item.second->updatePositions( positions );
+      item.second->getModel( )->flush( buffer );
     }
+
+    buffer->end(  );
+    buffer->submit(  );
   }
 
   GIDUSet ParticleDomainManager::getVisibleGIDS( ) const
   {
     switch ( _mode )
     {
-      case VisualMode::Selection:
-        return _selectionCluster->getNeuronIds( );
-      case VisualMode::Groups:
+    case VisualMode::Selection:
+      return _selectionCluster->getNeuronIds( );
+    case VisualMode::Groups:
       {
         GIDUSet set = { };
-        for ( const auto& [_ , cluster]: _groupClusters )
+        for ( const auto& [ _ , cluster ] : _groupClusters )
         {
           const auto& c = cluster->getNeuronIds( );
-          set.insert( c.cbegin( ) , c.cend( ));
+          set.insert( c.cbegin( ) , c.cend( ) );
         }
         return set;
       }
-      case VisualMode::Attribute:
+    case VisualMode::Attribute:
       {
         GIDUSet set = { };
-        for ( const auto& [_ , cluster]: _attributeClusters )
+        for ( const auto& [ _ , cluster ] : _attributeClusters )
         {
           const auto& c = cluster->getNeuronIds( );
-          set.insert( c.cbegin( ) , c.cend( ));
+          set.insert( c.cbegin( ) , c.cend( ) );
         }
         return set;
       }
-      case VisualMode::Undefined:
-      default:
-        return { };
+    case VisualMode::Undefined:
+    default:
+      return { };
     }
   }
 
@@ -435,12 +469,12 @@ namespace visimpl
   {
     auto gids = getVisibleGIDS( );
     GIDUSet result;
-    result.reserve( gids.size( ));
+    result.reserve( gids.size( ) );
 
     auto right = planes.getRightClippingPlane( );
     auto left = planes.getLeftClippingPlane( );
 
-    for ( const auto& id: gids )
+    for ( const auto& id : gids )
     {
       rush::Vec4f pos( positions.at( id ) , 1.0f );
       if ( right.dot( pos ) >= 0.0f && left.dot( pos ) >= 0.0f )
