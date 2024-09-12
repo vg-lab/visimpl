@@ -25,7 +25,7 @@
 #ifndef VISIMPL_PERFORMANCECOMPONENT_H
 #define VISIMPL_PERFORMANCECOMPONENT_H
 
-#include <engine/Engine.h>
+#include <neon/Neon.h>
 
 namespace visimpl
 {

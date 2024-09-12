@@ -40,7 +40,7 @@
 #include <sumrice/sumrice.h>
 
 // Neon
-#include <engine/Engine.h>
+#include <neon/Neon.h>
 
 // C++
 #include <memory>

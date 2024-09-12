@@ -56,7 +56,7 @@
 
 #endif
 
-#include <engine/Engine.h>
+#include <neon/Neon.h>
 
 #include <visimpl/version.h>
 

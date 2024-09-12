@@ -26,7 +26,7 @@
 #define VISIMPL_CAMERAPOSITION_H
 
 #include <rush/rush.h>
-#include <engine/Engine.h>
+#include <neon/Neon.h>
 
 namespace visimpl
 {

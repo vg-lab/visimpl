@@ -25,7 +25,7 @@
 #ifndef VISIMPL_GLOBALUPDATERCOMPONENT_H
 #define VISIMPL_GLOBALUPDATERCOMPONENT_H
 
-#include <engine/Engine.h>
+#include <neon/Neon.h>
 
 namespace visimpl
 {

@@ -25,7 +25,7 @@
 #ifndef VISIMPL_NEONUTILS_H
 #define VISIMPL_NEONUTILS_H
 
-#include <engine/Engine.h>
+#include <neon/Neon.h>
 #include <visimpl/neon/component/GlobalUpdaterComponent.h>
 #include <visimpl/neon/component/PlayerComponent.h>
 #include <visimpl/neon/component/PerformanceComponent.h>

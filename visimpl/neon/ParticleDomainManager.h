@@ -27,7 +27,7 @@
 
 #include <vector>
 
-#include <engine/Engine.h>
+#include <neon/Neon.h>
 
 #include "component/ParticleClusterComponent.h"
 #include "component/GlobalUpdaterComponent.h"

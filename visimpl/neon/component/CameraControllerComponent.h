@@ -25,7 +25,7 @@
 #ifndef VISIMPL_CAMERACONTROLLERCOMPONENT_H
 #define VISIMPL_CAMERACONTROLLERCOMPONENT_H
 
-#include <engine/Engine.h>
+#include <neon/Neon.h>
 #include <visimpl/types.h>
 
 namespace visimpl

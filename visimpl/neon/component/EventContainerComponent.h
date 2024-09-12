@@ -25,7 +25,7 @@
 #ifndef VISIMPL_EVENTCONTAINERCOMPONENT_H
 #define VISIMPL_EVENTCONTAINERCOMPONENT_H
 
-#include <engine/Engine.h>
+#include <neon/Neon.h>
 
 #include <simil/SubsetEventManager.h>
 

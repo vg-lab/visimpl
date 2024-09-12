@@ -26,9 +26,9 @@
 
 #include <utility>
 
-#include <util/component/CameraMovementComponent.h>
-#include <util/component/DebugOverlayComponent.h>
-#include <util/DeferredUtils.h>
+#include <neon/util/component/CameraMovementComponent.h>
+#include <neon/util/component/DebugOverlayComponent.h>
+#include <neon/util/DeferredUtils.h>
 
 #include <visimpl/neon/component/GlobalUpdaterComponent.h>
 #include <visimpl/neon/component/ParticleClusterComponent.h>
@@ -38,7 +38,7 @@
 #include <visimpl/neon/component/PlaneSystemComponent.h>
 #include <visimpl/neon/component/PlanesControllerComponent.h>
 
-#include "engine/render/QTSwapChainFrameBuffer.h"
+#include <neon/render/buffer/QTSwapChainFrameBuffer.h>
 
 CMRC_DECLARE(shaders);
 
@@ -397,6 +397,7 @@ namespace visimpl {
         auto updater = updaterGO->newComponent<GlobalUpdaterComponent>(
             visimpl, player);
         updaterGO->newComponent<PerformanceComponent>();
+        updaterGO->newComponent<neon::LogComponent>();
         updaterGO->newComponent<neon::DebugOverlayComponent>(true, 100);
         model.globalUpdater = updater;
 

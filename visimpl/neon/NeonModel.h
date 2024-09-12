@@ -25,7 +25,7 @@
 #ifndef VISIMPL_NEONMODEL_H
 #define VISIMPL_NEONMODEL_H
 
-#include <engine/Engine.h>
+#include <neon/Neon.h>
 
 #include <visimpl/neon/ParticleDomainManager.h>
 

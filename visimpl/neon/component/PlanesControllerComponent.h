@@ -25,7 +25,7 @@
 #ifndef VISIMPL_PLANESCONTROLLERCOMPONENT_H
 #define VISIMPL_PLANESCONTROLLERCOMPONENT_H
 
-#include <engine/Engine.h>
+#include <neon/Neon.h>
 
 namespace visimpl
 {

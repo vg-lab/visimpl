@@ -27,7 +27,7 @@
 
 #include <QObject>
 
-#include <engine/Engine.h>
+#include <neon/Neon.h>
 #include <simil/SpikesPlayer.h>
 
 namespace visimpl
