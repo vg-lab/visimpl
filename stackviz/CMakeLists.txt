@@ -6,6 +6,11 @@
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 
 set(PROJECT_VERSION_ABI ${${PROJECT_NAME}_VERSION_ABI})
+
+
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+set(CMAKE_AUTOUIC ON)
  
 set(Name Stackviz)
 set(NAME STACKVIZ)
@@ -40,9 +45,9 @@ set(STACKVIZ_HEADERS
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
 set(STACKVIZ_LINK_LIBRARIES
-  Qt5::Core
-  Qt5::Widgets
-  Qt5::OpenGL
+  Qt6::Core
+  Qt6::Widgets
+  Qt6::OpenGL
   sumrice
   scoop
   acuterecorder

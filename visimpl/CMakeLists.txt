@@ -27,6 +27,10 @@ set(QRCDIR ${PROJECT_SOURCE_DIR}/qrc)
 #set(CMAKE_AUTOMOC ON)
 #set(CMAKE_AUTOUIC ON)
 
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+set(CMAKE_AUTOUIC ON)
+
 set(VISIMPL_SOURCES_BASE
   visimpl.ui
   SaveScreenshotDialog.ui
@@ -82,9 +86,10 @@ set(VISIMPL_HEADERS
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
 set(VISIMPL_LINK_LIBRARIES
-  Qt5::Core
-  Qt5::Widgets
-  Qt5::OpenGL
+  Qt6::Core
+  Qt6::Widgets
+  Qt6::OpenGL
+  Qt6::OpenGLWidgets
   ReTo
   SimIL
   plab

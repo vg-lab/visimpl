@@ -1358,7 +1358,7 @@ namespace visimpl
       scrollGroups->setVerticalScrollBarPolicy( Qt::ScrollBarAlwaysOn );
 
       QGridLayout* groupOuterLayout = new QGridLayout( );
-      groupOuterLayout->setMargin( 0 );
+      groupOuterLayout->setContentsMargins( 0, 0, 0, 0 );
       groupOuterLayout->addWidget( _buttonImportGroups , 0 , 0 , 1 , 1 );
       groupOuterLayout->addWidget( _buttonClearGroups , 0 , 1 , 1 , 1 );
       groupOuterLayout->addWidget( _buttonLoadGroups , 1 , 0 , 1 , 1 );
@@ -1414,7 +1414,7 @@ namespace visimpl
       groupScroll->setVerticalScrollBarPolicy( Qt::ScrollBarAlwaysOn );
 
       QGridLayout* groupOuterLayout = new QGridLayout( );
-      groupOuterLayout->setMargin( 0 );
+      groupOuterLayout->setContentsMargins( 0, 0, 0, 0 );
       groupOuterLayout->addWidget( groupScroll );
 
       gbAttribGroups->setLayout( groupOuterLayout );
@@ -2128,7 +2128,7 @@ namespace visimpl
              SLOT( onGroupDeleteClicked( )));
 
     auto firstLayout = new QHBoxLayout( );
-    firstLayout->setMargin( 0 );
+    firstLayout->setContentsMargins( 0, 0, 0, 0 );
     firstLayout->addWidget( nameButton , 1 );
     firstLayout->addWidget( deleteButton , 0 );
 

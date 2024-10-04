@@ -60,10 +60,11 @@ set(VISIMPL_WITH_OPENMP ON)
 set (VISIMPL_BUILD_TESTS OFF CACHE BOOL "Build ViSimpl Tests")
 
 common_find_package( GLM REQUIRED SYSTEM )
-common_find_package( Qt5Core 5.4 REQUIRED )
-common_find_package( Qt5Gui 5.4 REQUIRED )
-common_find_package( Qt5Widgets 5.4 REQUIRED )
-common_find_package( Qt5OpenGL REQUIRED )
+common_find_package( Qt6Core 6 REQUIRED )
+common_find_package( Qt6Gui 6 REQUIRED )
+common_find_package( Qt6Widgets 6 REQUIRED )
+common_find_package( Qt6OpenGL REQUIRED )
+common_find_package( Qt6OpenGLWidgets REQUIRED )
 common_find_package( GLEW REQUIRED SYSTEM )
 common_find_package( OpenGL REQUIRED )
 common_find_package( Eigen3 REQUIRED SYSTEM)
@@ -87,9 +88,10 @@ list( APPEND VISIMPL_DEPENDENT_LIBRARIES
   ReTo
   SimIL
   plab
-  Qt5Core
-  Qt5Widgets
-  Qt5OpenGL
+  Qt6Core
+  Qt6Widgets
+  Qt6OpenGL
+  Qt6OpenGLWidgets
   Boost
   acuterecorder
 )

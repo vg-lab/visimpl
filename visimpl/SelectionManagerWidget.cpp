@@ -145,8 +145,8 @@ namespace visimpl
     layoutSelection->addWidget( _listViewSelected, 1, 2, 5, 1 );
     layoutSelection->addWidget( new QLabel("Selected:"), 6,0,1,1);
 
-    QRegExp rx("[0-9 \\-\\,]+");
-    auto validator = new QRegExpValidator(rx, this);
+    QRegularExpression rx("[0-9 \\-\\,]+");
+    auto validator = new QRegularExpressionValidator(rx, this);
 
     _rangeEdit = new QLineEdit();
     _rangeEdit->setPlaceholderText("Nothing selected");

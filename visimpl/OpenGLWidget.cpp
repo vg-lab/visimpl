@@ -197,7 +197,7 @@ namespace visimpl
 
     _eventLabelsLayout = new QGridLayout( );
     _eventLabelsLayout->setAlignment( Qt::AlignTop );
-    _eventLabelsLayout->setMargin( 0 );
+    _eventLabelsLayout->setContentsMargins( 0, 0, 0, 0 );
     setLayout( _eventLabelsLayout );
     _eventLabelsLayout->addWidget( _labelCurrentTime , 0 , 0 , 1 , 9 );
     _eventLabelsLayout->addWidget( _fpsLabel , 1 , 0 , 1 , 9 );

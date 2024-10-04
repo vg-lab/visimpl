@@ -210,7 +210,7 @@ namespace visimpl
 
   protected:
 
-    virtual void showEvent(QShowEvent *);
+    virtual void showEvent(QShowEvent *) override;
 
     struct HistogramRow
     {

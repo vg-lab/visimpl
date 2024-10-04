@@ -59,8 +59,8 @@ set(SUMRICE_SOURCES
 )
 
 set(SUMRICE_LINK_LIBRARIES
-  Qt5::Core
-  Qt5::Widgets
+  Qt6::Core
+  Qt6::Widgets
   ReTo
   SimIL
   scoop

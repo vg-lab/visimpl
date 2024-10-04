@@ -202,7 +202,7 @@ namespace visimpl
       _layoutEventLabels = new QGridLayout( );
       _layoutEventLabels->setAlignment( Qt::AlignTop );
       _layoutEventLabels->setVerticalSpacing( 0 );
-      _layoutEventLabels->setMargin(2);
+      _layoutEventLabels->setContentsMargins(2,2,2,2);
 
       auto eventLabelsContainer = new QWidget( );
       eventLabelsContainer->setLayout( _layoutEventLabels );
@@ -245,7 +245,7 @@ namespace visimpl
       _layoutHistoLabels = new QGridLayout( );
       _layoutHistoLabels->setAlignment( Qt::AlignTop );
       _layoutHistoLabels->setVerticalSpacing( 0 );
-      _layoutHistoLabels->setMargin(2);
+      _layoutHistoLabels->setContentsMargins(2,2,2,2);
 
       auto histogramLabelsContainer = new QWidget( );
       histogramLabelsContainer->setLayout( _layoutHistoLabels );
