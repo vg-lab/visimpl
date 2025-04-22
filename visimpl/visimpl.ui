@@ -121,6 +121,7 @@
    <addaction name="actionOpenBlueConfig"/>
    <addaction name="actionOpenCSVFiles"/>
    <addaction name="actionOpenH5Files"/>
+   <addaction name="actionOpenSDD"/>
    <addaction name="actionConnectREST"/>
    <addaction name="separator"/>
    <addaction name="actionOpenSubsetEventsFile"/>
@@ -630,6 +631,18 @@
    </property>
    <property name="shortcut">
     <string>Ctrl+F</string>
+   </property>
+  </action>
+  <action name="actionOpenSDD">
+   <property name="icon">
+    <iconset resource="resources.qrc">
+     <normaloff>:/icons/folder-sdd.svg</normaloff>:/icons/folder-sdd.svg</iconset>
+   </property>
+   <property name="text">
+    <string>actionOpenSDD</string>
+   </property>
+   <property name="toolTip">
+    <string>Open Snudda dataset...</string>
    </property>
   </action>
  </widget>

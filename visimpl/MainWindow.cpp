@@ -20,7 +20,6 @@
  *
  */
 
-#include "simil/Network.h"
 #include "sumrice/ReconnectRESTDialog.h"
 #include <memory>
 
@@ -89,6 +88,7 @@
 #include <iterator>
 
 #include <sumrice/sumrice.h>
+#include "SnuddaLoader.h"
 
 template< class T >
 void ignore( const T& )
@@ -270,6 +270,8 @@ namespace visimpl
 
     connect( _ui->actionOpenH5Files , SIGNAL( triggered( void )) , this ,
              SLOT( openHDF5ThroughDialog( void )));
+
+    connect(_ui->actionOpenSDD, SIGNAL(triggered(void)), this, SLOT(openSnuddaThroughDialog(void)));
 
     connect( _ui->actionConnectREST , SIGNAL( triggered( void )) , this ,
              SLOT( openRESTThroughDialog( )));
@@ -2740,14 +2742,14 @@ void MainWindow::_initSimControlDock(void)
       case simil::TCSV:
       case simil::THDF5:
       {
-        const auto spikeData = m_loader->simulationData( );
+          const auto spikeData = m_loader->simulationData();
 
-        player = new simil::SpikesPlayer( );
-        player->LoadData( spikeData );
+          player = new simil::SpikesPlayer();
+          player->LoadData(spikeData);
 
-        _subsetEvents = spikeData->subsetsEvents( );
+          _subsetEvents = spikeData->subsetsEvents();
 
-        m_loader = nullptr;
+          m_loader = nullptr;
       }
         break;
       case simil::TREST:
@@ -3698,6 +3700,93 @@ void MainWindow::_initSimControlDock(void)
     const auto message = tr( "REST data loading is unsupported." );
     QMessageBox::critical( this , title , message , QMessageBox::Ok );
 #endif
+  }
+
+  void MainWindow::openSnuddaThroughDialog()
+  {
+      if (_openGLWidget && _openGLWidget->player() && !closeData()) {
+          return;
+      }
+
+      auto path = QFileDialog::getOpenFileName(this, tr("Open a Snudda network file"), _lastOpenedNetworkFileName,
+                                               tr("hdf5 (*.h5 *.hdf5);; All files (*)"), nullptr,
+                                               QFileDialog::DontUseNativeDialog);
+
+      if (path.isEmpty()) {
+          return;
+      }
+
+      const auto networkFile = path.toStdString();
+
+      path = QFileDialog::getOpenFileName(this, tr("Open a Snudda input activity file"), path,
+                                          tr("hdf5 (*.h5 *.hdf5);; All files (*)"), nullptr,
+                                          QFileDialog::DontUseNativeDialog);
+
+      if (path.isEmpty()) {
+          return;
+      }
+
+      const auto activityInputFile = path.toStdString();
+
+      path = QFileDialog::getOpenFileName(this, tr("Open a Snudda output activity file"), path,
+                                          tr("hdf5 (*.h5 *.hdf5);; All files (*)"), nullptr,
+                                          QFileDialog::DontUseNativeDialog);
+
+      if (path.isEmpty()) {
+          return;
+      }
+
+      const auto activityOutputFile = path.toStdString();
+
+      QApplication::setOverrideCursor(Qt::WaitCursor);
+
+      _objectInspectorGB->setCheckUpdates(false);
+      _ui->actionConfigureREST->setEnabled(false);
+
+      m_loaderDialog = new LoadingDialog(this);
+      m_loaderDialog->show();
+
+      QApplication::processEvents();
+
+      SnuddaLoader loader;
+      auto network = loader.loadNetwork(networkFile);
+      m_loaderDialog->setNetwork(network->gidsSize());
+      m_loaderDialog->setProgress(33);
+      QApplication::processEvents();
+      auto activity = loader.loadSimulationData(activityInputFile, activityOutputFile);
+      m_loaderDialog->setSpikesValue(dynamic_cast<simil::SpikeData*>(activity.get())->spikes().size());
+      m_loaderDialog->setProgress(100);
+      QApplication::processEvents();
+
+      activity->setGids(network->gids());
+      activity->setPositions(network->positions());
+
+      simil::SpikesPlayer* player = nullptr;
+      player = new simil::SpikesPlayer();
+      
+      std::shared_ptr<simil::SimulationData> sharedSimData = std::move(activity);
+      player->LoadData(sharedSimData);
+
+      _openGLWidget->setPlayer(player, simil::TDataType::THDF5);
+      _modeSelectionWidget->setCurrentIndex(0);
+
+      _openGLWidget->showEventsActivityLabels(_ui->actionShowEventsActivity->isChecked());
+      _openGLWidget->idleUpdate(_ui->actionUpdateOnIdle->isChecked());
+
+      configureComponents();
+
+      _configurePlayer();
+
+      _comboAttribSelection->clear();
+
+      _stackViz->init(player, _subsetEvents);
+
+      _subsetImporter->reload(_subsetEvents);
+
+      closeLoadingDialog();
+
+      closeLoadingDialog();
+      QApplication::restoreOverrideCursor();
   }
 
   void MainWindow::configureREST( )

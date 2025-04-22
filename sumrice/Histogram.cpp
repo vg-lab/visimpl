@@ -221,40 +221,32 @@ namespace visimpl
     }
 
 #else
-
     const float invTotalTime = 1.0f / totalTime;
     unsigned int numThreads = 4;
 
     omp_set_dynamic( 0 );
     omp_set_num_threads( numThreads );
-    const auto& references = _spikes->refData( );
-    for ( int i = 0; i < static_cast<int>(references.size( )); i++ )
-    {
-      simil::TSpikes::const_iterator spikeIt = references[ i ];
 
-      const float endTime = ( i < ( static_cast<int>(references.size( )) - 1 ))
-                            ?
-                            references[ i + 1 ]->first :
-                            _endTime;
+    const auto references = _spikes->refData();
+    const int refLimit = references.size();
+    
+    for (int i = 0; i < refLimit; ++i) {
+        simil::TSpikes::const_iterator spikeIt = _spikes->begin() + references[i];
+        
+            float endTime = (i < (refLimit - 1)) ? (*(_spikes->begin() + references[i+1])).first : _endTime;
 
-      while ( spikeIt->first < endTime && spikeIt != _spikes->end( ))
-      {
-        const float percentage =
-          std::max( 0.0f ,
-                    std::min( 1.0f ,
-                              ( spikeIt->first - _startTime ) * invTotalTime ));
+        while (spikeIt->first < endTime && spikeIt != _spikes->end()) {
+            const float percentage = std::max(0.0f, std::min(1.0f, (spikeIt->first - _startTime) * invTotalTime));
 
-        const unsigned int bin = percentage * ( histogramSize - 1 );
+            const unsigned int bin = percentage * (histogramSize - 1);
 
-        if ( !filter ||
-             _filteredGIDs.find( spikeIt->second ) != _filteredGIDs.end( ))
-        {
-          ( *histogram )[ bin ]++;
+            if (!filter || _filteredGIDs.find(spikeIt->second) != _filteredGIDs.end()) {
+                (*histogram)[bin]++;
+            }
+
+            (globalHistogram)[bin]++;
+            ++spikeIt;
         }
-
-        ( globalHistogram )[ bin ]++;
-        ++spikeIt;
-      }
     }
 #endif // VISIMPL_USE_OPENMP
 

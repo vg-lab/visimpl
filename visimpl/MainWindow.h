@@ -123,6 +123,8 @@ namespace visimpl
 
     void openRESTThroughDialog( );
 
+    void openSnuddaThroughDialog();
+
     void openSubsetEventsFileThroughDialog( void );
 
     void openSubsetEventFile( const std::string& fileName ,
