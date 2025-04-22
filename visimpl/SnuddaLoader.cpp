@@ -9,6 +9,23 @@
 
 constexpr int TO_MICROMETERS = 1000000;
 
+namespace
+{
+    std::vector<std::string> listChildGroups(const H5::Group& group)
+    {
+        std::vector<std::string> childGroups;
+        hsize_t n_objs = group.getNumObjs();
+        for (hsize_t i = 0; i < n_objs; ++i) {
+            std::string name = group.getObjnameByIdx(i);
+            H5G_obj_t type = group.getObjTypeByIdx(i);
+            if (type == H5G_GROUP) {
+                childGroups.push_back(name);
+            }
+        }
+        return childGroups;
+    }
+} // namespace
+
 namespace visimpl
 {
     std::unordered_map<uint32_t, vmml::Vector3f> SnuddaLoader::loadNeurons() const
@@ -115,7 +132,7 @@ namespace visimpl
         auto simData = std::make_unique<simil::SpikeData>();
         double startTime = std::numeric_limits<double>::max();
         double endTime = std::numeric_limits<double>::lowest();
-        
+
         int idx = 0;
         simil::TSpikes* spikes = new simil::TSpikes();
 
@@ -128,12 +145,15 @@ namespace visimpl
                 std::abort();
             }
 
-            while (_inputSimFile->nameExists("input/" + std::to_string(idx))) {
-                // std::cout << "input/" << idx;
+            auto inputGroup = _inputSimFile->openGroup("input");
 
-                if (_inputSimFile->nameExists("input/" + std::to_string(idx) + "/activity")) {
+            std::vector<std::string> neuronIds = listChildGroups(inputGroup);
+            inputGroup.close();
+
+            for (auto& idx : neuronIds) {
+                if (_inputSimFile->nameExists("input/" + idx + "/activity")) {
                     // std::cout << "/spikes" << std::endl;
-                    auto spikesDs = _inputSimFile->openDataSet("input/" + std::to_string(idx) + "/activity/spikes");
+                    auto spikesDs = _inputSimFile->openDataSet("input/" + idx + "/activity/spikes");
                     hsize_t dims;
                     spikesDs.getSpace().getSimpleExtentDims(&dims);
 
@@ -143,35 +163,34 @@ namespace visimpl
                     for (hsize_t i = 0; i < times.size(); ++i) {
                         startTime = std::min(startTime, times[i]);
                         endTime = std::max(endTime, times[i]);
-                        spikes->emplace_back(times[i], idx);
+                        spikes->emplace_back(times[i], std::stoi(idx));
                     }
                     spikesDs.close();
                 } else {
                     // std::cout << '\n';
-                    for (auto subGroup : {"input/" + std::to_string(idx) + "/cortical/spikes",
-                                          "input/" + std::to_string(idx) + "/cortical_background/spikes",
-                                          "input/" + std::to_string(idx) + "/thalamic_background/spikes"}) {
+                    for (auto subGroup :
+                         {"input/" + idx + "/cortical/spikes", "input/" + idx + "/cortical_background/spikes",
+                          "input/" + idx + "/thalamic_background/spikes"}) {
                         // std::cout << subGroup << std::endl;
                         auto spikesDs = _inputSimFile->openDataSet(subGroup);
                         hsize_t maxDims = 2;
                         hsize_t dims[2];
                         spikesDs.getSpace().getSimpleExtentDims(dims, &maxDims);
-                        
-                        std::vector<float> times(dims[0]*dims[1]);
+
+                        std::vector<float> times(dims[0] * dims[1]);
                         spikesDs.read(times.data(), H5::PredType::IEEE_F32LE);
 
-                        for (hsize_t i = 0; i < dims[0]*dims[1]; ++i) {
+                        for (hsize_t i = 0; i < dims[0] * dims[1]; ++i) {
                             if (times[i] < 0) {
                                 continue; // -1.0 means no spike
                             }
                             startTime = std::min(startTime, static_cast<double>(times[i]));
                             endTime = std::max(endTime, static_cast<double>(times[i]));
-                            spikes->emplace_back(times[i], idx);
+                            spikes->emplace_back(times[i], std::stoi(idx));
                         }
                         spikesDs.close();
                     }
                 }
-                ++idx;
             }
             _inputSimFile->close();
             _inputSimFile = nullptr;
@@ -200,7 +219,7 @@ namespace visimpl
                     hsize_t maxDims = 2;
                     auto spikesDs = _outputSimFile->openDataSet(name + "/spikes");
                     spikesDs.getSpace().getSimpleExtentDims(sDims, &maxDims);
-                    std::vector<double> times(sDims[0]*sDims[1]);
+                    std::vector<double> times(sDims[0] * sDims[1]);
                     spikesDs.read(times.data(), H5::PredType::IEEE_F64LE);
                     spikesDs.close();
 
