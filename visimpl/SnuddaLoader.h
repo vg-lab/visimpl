@@ -34,9 +34,7 @@ namespace visimpl
       private:
         std::unordered_map<uint32_t, vmml::Vector3f> loadNeurons() const;
         std::unordered_map<uint32_t, vmml::Vector3f> loadSynapses() const;
-        std::unique_ptr<H5::H5File> _networkFile = nullptr;
-        std::unique_ptr<H5::H5File> _inputSimFile = nullptr;
-        std::unique_ptr<H5::H5File> _outputSimFile = nullptr;
+        std::string _networkFilename;
         std::shared_ptr<simil::SpikeData> _simData = nullptr;
         bool _loadSynapses = false;
     };

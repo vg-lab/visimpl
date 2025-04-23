@@ -3722,21 +3722,16 @@ void MainWindow::_initSimControlDock(void)
                                           tr("hdf5 (*.h5 *.hdf5);; All files (*)"), nullptr,
                                           QFileDialog::DontUseNativeDialog);
 
-      if (path.isEmpty()) {
-          return;
-      }
-
       const auto activityInputFile = path.toStdString();
 
       path = QFileDialog::getOpenFileName(this, tr("Open a Snudda output activity file"), path,
                                           tr("hdf5 (*.h5 *.hdf5);; All files (*)"), nullptr,
                                           QFileDialog::DontUseNativeDialog);
 
-      if (path.isEmpty()) {
-          return;
-      }
-
       const auto activityOutputFile = path.toStdString();
+
+      if(activityInputFile.empty() && activityOutputFile.empty())
+          return;
 
       QApplication::setOverrideCursor(Qt::WaitCursor);
 

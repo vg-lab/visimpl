@@ -30,10 +30,12 @@ namespace visimpl
 {
     std::unordered_map<uint32_t, vmml::Vector3f> SnuddaLoader::loadNeurons() const
     {
-        auto idsDS = _networkFile->openDataSet("network/neurons/neuron_id");
-        auto positionDS = _networkFile->openDataSet("network/neurons/position");
-        auto rotationDS = _networkFile->openDataSet("network/neurons/rotation");
-        auto voxelSizeDS = _networkFile->openDataSet("meta/voxel_size");
+        H5::H5File networkFile(_networkFilename, 0);
+
+        auto idsDS = networkFile.openDataSet("network/neurons/neuron_id");
+        auto positionDS = networkFile.openDataSet("network/neurons/position");
+        auto rotationDS = networkFile.openDataSet("network/neurons/rotation");
+        auto voxelSizeDS = networkFile.openDataSet("meta/voxel_size");
 
         hsize_t dims;
         idsDS.getSpace().getSimpleExtentDims(&dims);
@@ -59,6 +61,8 @@ namespace visimpl
         positionDS.close();
         rotationDS.close();
 
+        networkFile.close();
+
         return neurons;
     }
 
@@ -66,12 +70,14 @@ namespace visimpl
     {
         std::unordered_map<uint32_t, vmml::Vector3f> data;
 
+        H5::H5File networkFile(_networkFilename, 0);
+
         // From https://github.com/Hjorthmedh/Snudda/blob/master/snudda/utils/export_sonata.py : 743
         //   Convert synapse coordinates(in SWC reference frame) to SectionID
         //   and section_X(fractional distance along dendritic section)
-        auto voxelSizeDs = _networkFile->openDataSet("meta/voxel_size");
-        auto synapsesDs = _networkFile->openDataSet("network/synapses");
-        auto origoDs = _networkFile->openDataSet("meta/simulation_origo");
+        auto voxelSizeDs = networkFile.openDataSet("meta/voxel_size");
+        auto synapsesDs = networkFile.openDataSet("network/synapses");
+        auto origoDs = networkFile.openDataSet("meta/simulation_origo");
 
         hsize_t dims;
         synapsesDs.getSpace().getSimpleExtentDims(&dims);
@@ -114,6 +120,8 @@ namespace visimpl
         synapsesDs.close();
         origoDs.close();
 
+        networkFile.close();
+
         return data;
     }
 
@@ -133,27 +141,26 @@ namespace visimpl
         double startTime = std::numeric_limits<double>::max();
         double endTime = std::numeric_limits<double>::lowest();
 
-        int idx = 0;
         simil::TSpikes* spikes = new simil::TSpikes();
 
         // input spikes
         if (!simFile1.empty()) {
-            _inputSimFile = std::make_unique<H5::H5File>(simFile1, 0);
+            H5::H5File inputSimFile(simFile1, 0);
 
-            if (!_inputSimFile->nameExists("input")) {
+            if (!inputSimFile.nameExists("input")) {
                 std::cerr << "Unable to open group 'input' group" << std::endl;
                 std::abort();
             }
 
-            auto inputGroup = _inputSimFile->openGroup("input");
+            auto inputGroup = inputSimFile.openGroup("input");
 
             std::vector<std::string> neuronIds = listChildGroups(inputGroup);
             inputGroup.close();
 
-            for (auto& idx : neuronIds) {
-                if (_inputSimFile->nameExists("input/" + idx + "/activity")) {
+            for (auto& neuronId : neuronIds) {
+                if (inputSimFile.nameExists("input/" + neuronId + "/activity")) {
                     // std::cout << "/spikes" << std::endl;
-                    auto spikesDs = _inputSimFile->openDataSet("input/" + idx + "/activity/spikes");
+                    auto spikesDs = inputSimFile.openDataSet("input/" + neuronId + "/activity/spikes");
                     hsize_t dims;
                     spikesDs.getSpace().getSimpleExtentDims(&dims);
 
@@ -163,16 +170,16 @@ namespace visimpl
                     for (hsize_t i = 0; i < times.size(); ++i) {
                         startTime = std::min(startTime, times[i]);
                         endTime = std::max(endTime, times[i]);
-                        spikes->emplace_back(times[i], std::stoi(idx));
+                        spikes->emplace_back(times[i], std::stoi(neuronId));
                     }
                     spikesDs.close();
                 } else {
                     // std::cout << '\n';
                     for (auto subGroup :
-                         {"input/" + idx + "/cortical/spikes", "input/" + idx + "/cortical_background/spikes",
-                          "input/" + idx + "/thalamic_background/spikes"}) {
+                         {"input/" + neuronId + "/cortical/spikes", "input/" + neuronId + "/cortical_background/spikes",
+                          "input/" + neuronId + "/thalamic_background/spikes"}) {
                         // std::cout << subGroup << std::endl;
-                        auto spikesDs = _inputSimFile->openDataSet(subGroup);
+                        auto spikesDs = inputSimFile.openDataSet(subGroup);
                         hsize_t maxDims = 2;
                         hsize_t dims[2];
                         spikesDs.getSpace().getSimpleExtentDims(dims, &maxDims);
@@ -186,38 +193,37 @@ namespace visimpl
                             }
                             startTime = std::min(startTime, static_cast<double>(times[i]));
                             endTime = std::max(endTime, static_cast<double>(times[i]));
-                            spikes->emplace_back(times[i], std::stoi(idx));
+                            spikes->emplace_back(times[i], std::stoi(neuronId));
                         }
                         spikesDs.close();
                     }
                 }
             }
-            _inputSimFile->close();
-            _inputSimFile = nullptr;
+            inputSimFile.close();
         }
 
         // output spikes
         if (!simFile2.empty()) {
-            _outputSimFile = std::make_unique<H5::H5File>(simFile2, 0);
+            H5::H5File outputSimFile(simFile2, 0);
 
-            if (!_outputSimFile->nameExists("time")) {
+            if (!outputSimFile.nameExists("time")) {
                 std::cerr << "Unable to open group 'time' group" << std::endl;
                 std::abort();
             }
 
             hsize_t dims;
-            auto idDs = _outputSimFile->openDataSet("meta_data/id");
+            auto idDs = outputSimFile.openDataSet("meta_data/id");
             idDs.getSpace().getSimpleExtentDims(&dims);
             idDs.close();
             const int numNeurons = dims;
             // std::cout << "num " << dims << std::endl;
 
-            for (idx = 0; idx < numNeurons; ++idx) {
+            for (int idx = 0; idx < numNeurons; ++idx) {
                 const std::string name = "neurons/" + std::to_string(idx);
-                if (_outputSimFile->nameExists(name)) {
+                if (outputSimFile.nameExists(name)) {
                     hsize_t sDims[2];
                     hsize_t maxDims = 2;
-                    auto spikesDs = _outputSimFile->openDataSet(name + "/spikes");
+                    auto spikesDs = outputSimFile.openDataSet(name + "/spikes");
                     spikesDs.getSpace().getSimpleExtentDims(sDims, &maxDims);
                     std::vector<double> times(sDims[0] * sDims[1]);
                     spikesDs.read(times.data(), H5::PredType::IEEE_F64LE);
@@ -230,8 +236,7 @@ namespace visimpl
                     }
                 }
             }
-            _outputSimFile->close();
-            _outputSimFile = nullptr;
+            outputSimFile.close();
         }
         // std::cout << "spikes: " << spikes->size() << " start " << startTime << " end " << endTime << std::endl;
         auto sortSpike = [](const simil::TSpikes::value_type& a, const simil::TSpikes::value_type& b) {
@@ -249,7 +254,7 @@ namespace visimpl
 
     std::unique_ptr<simil::Network> SnuddaLoader::loadNetwork(const std::string& networkFile, const std::string&)
     {
-        _networkFile = std::make_unique<H5::H5File>(networkFile, 0);
+        _networkFilename = networkFile;
 
         simil::TGIDSet ids;
         simil::TPosVect pos;
@@ -266,9 +271,6 @@ namespace visimpl
                 pos.push_back(value.second);
             }
         }
-
-        _networkFile->close();
-        _networkFile = nullptr;
 
         auto network = std::make_unique<simil::Network>();
         network->setDataType(simil::TDataType::THDF5);
