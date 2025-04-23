@@ -125,6 +125,36 @@ namespace visimpl
         return data;
     }
 
+    std::map<std::string, simil::TGIDVect> SnuddaLoader::loadGroups() const
+    {
+        std::map<std::string, simil::TGIDVect> groups;
+
+        H5::H5File networkFile(_networkFilename, 0);
+
+        if (networkFile.nameExists("network/neurons/name")) {
+            auto namesDs = networkFile.openDataSet("network/neurons/name");
+            auto stringType = namesDs.getStrType();
+
+            hsize_t dims;
+            namesDs.getSpace().getSimpleExtentDims(&dims);
+
+            auto buffer = new char[dims*6];
+            H5::DataSpace dataspace = namesDs.getSpace();
+            namesDs.read(&buffer[0], stringType, dataspace);
+
+            int count = 0;
+            for (hsize_t idx = 0; idx < dims; ++idx) {
+                auto name = std::string(&buffer[count], 6);
+                count += 6;
+                groups[name].push_back(idx);
+            }
+        }
+
+        networkFile.close();
+
+        return groups;
+    }
+
     SnuddaLoader::SnuddaLoader() :
         simil::LoaderHDF5Data()
     {

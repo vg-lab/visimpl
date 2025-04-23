@@ -2279,6 +2279,36 @@ void MainWindow::_initSimControlDock(void)
     _buttonSaveGroups->setEnabled( true );
   }
 
+  void MainWindow::addGroup(const std::string& name, const simil::TGIDVect& guids)
+  {
+      _openGLWidget->makeCurrent();
+
+      const tGidPosMap glPos = _openGLWidget->getGidPositions();
+      tGidPosMap positions;
+      GIDUSet guidSet;
+      for (auto gid : guids) {
+          positions.emplace(gid, glPos.at(gid));
+          guidSet.emplace(gid);
+      }
+      std::cout << "positions " << positions.size();
+      setSelection(guidSet);
+      auto group = _domainManager->createGroupFromSelection(positions, name);
+
+      addGroupControls(group, _domainManager->getGroupAmount() - 1, _domainManager->getSelectionCluster()->size());
+
+      _openGLWidget->update();
+
+      visimpl::Selection selection;
+
+      for (const auto& item : guids) {
+          selection.gids.insert(item);
+      }
+
+      selection.name = name;
+
+      _stackViz->addSelection(selection);
+  }
+
   void MainWindow::Stop( bool notify )
   {
     if ( !_openGLWidget || !_openGLWidget->player( ))
@@ -3753,6 +3783,8 @@ void MainWindow::_initSimControlDock(void)
       m_loaderDialog->setProgress(100);
       QApplication::processEvents();
 
+      auto groups = loader.loadGroups();
+
       activity->setGids(network->gids());
       activity->setPositions(network->positions());
 
@@ -3778,9 +3810,11 @@ void MainWindow::_initSimControlDock(void)
 
       _subsetImporter->reload(_subsetEvents);
 
+      for(auto &group: groups)
+          addGroup(group.first, group.second);
+      
       closeLoadingDialog();
 
-      closeLoadingDialog();
       QApplication::restoreOverrideCursor();
   }
 

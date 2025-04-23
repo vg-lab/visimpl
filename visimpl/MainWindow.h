@@ -41,6 +41,8 @@
 // C++
 #include <memory>
 
+#include <simil/types.h>
+
 class Recorder;
 
 class QDockWidget;
@@ -228,6 +230,8 @@ namespace visimpl
                            unsigned int index ,
                            unsigned int size ,
                            QColor groupColor = QColor{ 0 , 0 , 0 } );
+
+    void addGroup(const std::string& name, const simil::TGIDVect& guids);
 
     void clearGroups( void );
 

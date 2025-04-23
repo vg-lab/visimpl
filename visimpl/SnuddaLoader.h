@@ -31,6 +31,8 @@ namespace visimpl
         virtual std::unique_ptr<simil::Network> loadNetwork(const std::string& networkFile,
                                                             const std::string& aux = "") override;
 
+        std::map<std::string, simil::TGIDVect> loadGroups() const;
+
       private:
         std::unordered_map<uint32_t, vmml::Vector3f> loadNeurons() const;
         std::unordered_map<uint32_t, vmml::Vector3f> loadSynapses() const;
