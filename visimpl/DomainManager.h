@@ -144,6 +144,8 @@ namespace visimpl
     void processInput(
       const simil::SpikesCRange& spikes , bool killParticles );
 
+    void reset();
+
   protected:
 
     std::unordered_map< uint32_t , float >

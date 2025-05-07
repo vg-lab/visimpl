@@ -25,6 +25,7 @@
 #include <simil/Network.h>
 #include <simil/SimulationData.h>
 #include <simil/SpikeData.h>
+#include <simil/loaders/LoaderSnuddaData.h>
 #include <sumrice/LoaderThread.h>
 
 #ifdef SIMIL_WITH_REST_API
@@ -46,13 +47,15 @@ LoaderThread::LoaderThread( )
 
 void LoaderThread::setData( const simil::TDataType type ,
                             const std::string& arg1 ,
-                            const std::string& arg2 )
+                            const std::string& arg2 , 
+                            const std::string& arg3)
 {
   assert( type != simil::TDataType::TREST );
 
   m_type = type;
   m_arg1 = arg1;
   m_arg2 = arg2;
+  m_arg3 = arg3;
 }
 
 std::shared_ptr< simil::Network >
@@ -162,6 +165,19 @@ void LoaderThread::run( )
 #else
         m_errors = "REST data loading is unsupported.";
 #endif
+      }
+        break;
+      case simil::TSNUDDA:
+      {
+          simil::SnuddaLoader loader;
+          m_data = loader.loadSimulationData(m_arg2, m_arg3);
+          m_network = loader.loadNetwork(m_arg1);
+
+          emit progress(50);
+
+          emit network(m_data->positions().size());
+          auto spikeData = dynamic_cast<simil::SpikeData*>(m_data.get());
+          emit spikes(spikeData->spikes().size());
       }
         break;
       default:

@@ -71,11 +71,11 @@ namespace visimpl
   const InitialConfig _initialConfigSimH5 =
     std::make_tuple( 0.1f , 20.0f , 1.5f , 5.0f );
   const InitialConfig _initialConfigSimCSV =
-    //std::make_tuple( 0.005f, 20.0f, 0.1f, 50000.0f );
     std::make_tuple( 0.2f , 2.0f , 1.5f , 5.0f );
-
   const InitialConfig _initialConfigSimREST =
     std::make_tuple( 0.005f , 20.0f , 0.1f , 500.0f );
+  const InitialConfig _initialConfigSnudda = 
+    std::make_tuple(0.00025f, 20.0f, 0.001f, 4.0f);
 
   constexpr float invRGBInt = 1.0f / 255;
 
@@ -535,6 +535,8 @@ namespace visimpl
 
       _domainManager.initRenderers(
         _clippingPlaneLeft , _clippingPlaneRight , _camera );
+
+      _particleSystemInitialized = true;
     }
 
     if ( _player )
@@ -558,8 +560,6 @@ namespace visimpl
     updateCameraBoundingBox( true );
 
     _initClippingPlanes( );
-
-    _particleSystemInitialized = true;
   }
 
   void OpenGLWidget::_paintParticles( void )
@@ -1458,6 +1458,8 @@ namespace visimpl
 
     _deltaTime = DEFAULT_DELTA_TIME;
     _player = p;
+    if(!p)
+        _domainManager.reset();
 
     InitialConfig config;
     switch ( type )
@@ -1474,8 +1476,11 @@ namespace visimpl
       case simil::TREST:
         config = _initialConfigSimREST;
         break;
-      default:
+      case simil::TSNUDDA:
+        config = _initialConfigSnudda; 
         break;
+      default:
+          break;
     }
 
     if ( !_scaleFactorExternal )

@@ -48,7 +48,6 @@ set(VISIMPL_SOURCES_BASE
   particlelab/StaticGradientModel.cpp
 
   render/Plane.cpp
-  SnuddaLoader.cpp
 )
 
 set(VISIMPL_SOURCES

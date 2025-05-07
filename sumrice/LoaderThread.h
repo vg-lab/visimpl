@@ -30,7 +30,7 @@
 #include <simil/types.h>
 #include <simil/api.h>
 #ifdef SIMIL_WITH_REST_API
-#include <simil/loaders/LoaderRestData.h>
+    #include <simil/loaders/LoaderRestData.h>
 #endif
 
 // Qt
@@ -43,17 +43,15 @@
 
 namespace simil
 {
-  class Network;
-  class SimulationData;
-}
-
+    class Network;
+    class SimulationData;
+} // namespace simil
 
 /** \class LoaderThread
  * \brief Loads the data in a separated thread.
  *
  */
-class SUMRICE_API LoaderThread
-: public QThread
+class SUMRICE_API LoaderThread : public QThread
 {
     Q_OBJECT
   public:
@@ -70,9 +68,8 @@ class SUMRICE_API LoaderThread
      * \param[in] arg1 Load argument 1.
      *
      */
-    void setData(const simil::TDataType type,
-                 const std::string &arg1,
-                 const std::string &arg2);
+    void setData(const simil::TDataType type, const std::string& arg1, const std::string& arg2,
+                 const std::string& arg3 = std::string());
 
     /** \brief Returns the loaded network data. Only valid after finished() signal.
      *
@@ -104,12 +101,12 @@ class SUMRICE_API LoaderThread
      * \param[in] o REST protocol configuration.
      *
      */
-    void setRESTConfiguration(const simil::LoaderRestData::Configuration &o);
+    void setRESTConfiguration(const simil::LoaderRestData::Configuration& o);
 
     /** \brief Returns the REST loader.
      *
      */
-    simil::LoaderRestData *RESTLoader() const;
+    simil::LoaderRestData* RESTLoader() const;
 #endif
 
   protected:
@@ -121,20 +118,21 @@ class SUMRICE_API LoaderThread
     void network(unsigned int);
 
   private:
-    simil::TDataType       m_type;       /** data origin type.                    */
-    std::string            m_arg1;       /** argument 1, meaning depends on type. */
-    std::string            m_arg2;       /** argument 2, meaning depends on type. */
+    simil::TDataType m_type; /** data origin type.                    */
+    std::string m_arg1;      /** argument 1, meaning depends on type. */
+    std::string m_arg2;      /** argument 2, meaning depends on type. */
+    std::string m_arg3;      /** argument 3, meaning depends on type. */
 
-    std::shared_ptr<simil::Network>        m_network;    /** loaded network.     */
-    std::shared_ptr<simil::SimulationData> m_data;       /** loaded data.        */
+    std::shared_ptr<simil::Network> m_network;     /** loaded network.     */
+    std::shared_ptr<simil::SimulationData> m_data; /** loaded data.        */
 
 #ifdef SIMIL_WITH_REST_API
     using Loader = simil::LoaderRestData;
 
-    std::unique_ptr<Loader> m_rest;       /** rest data importer.                  */
-    Loader::Configuration   m_restConfig; /** rest connnection configuration.      */
+    std::unique_ptr<Loader> m_rest;     /** rest data importer.                  */
+    Loader::Configuration m_restConfig; /** rest connnection configuration.      */
 #endif
-    std::string             m_errors;     /** error messages or empty if success.  */
+    std::string m_errors; /** error messages or empty if success.  */
 };
 
 #endif /* SUMRICE_LOADERTHREAD_H_ */

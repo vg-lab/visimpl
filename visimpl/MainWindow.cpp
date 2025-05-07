@@ -20,7 +20,7 @@
  *
  */
 
-#include "sumrice/ReconnectRESTDialog.h"
+#include <sumrice/ReconnectRESTDialog.h>
 #include <memory>
 
 #ifdef VISIMPL_USE_GMRVLEX
@@ -88,7 +88,6 @@
 #include <iterator>
 
 #include <sumrice/sumrice.h>
-#include "SnuddaLoader.h"
 
 template< class T >
 void ignore( const T& )
@@ -472,8 +471,7 @@ namespace visimpl
         _lastOpenedNetworkFileName = QFileInfo( path ).path( );
         std::string fileName = path.toStdString( );
 
-        loadData( simil::TBlueConfig , fileName , reportLabel ,
-                  simil::TSimSpikes );
+        loadData( simil::TBlueConfig , fileName , reportLabel ,std::string(), simil::TSimSpikes );
       }
     }
 #else
@@ -509,8 +507,7 @@ namespace visimpl
         const auto networkFile = pathNetwork.toStdString( );
         const auto activityFile = pathActivity.toStdString( );
 
-        loadData( simil::TCSV , networkFile , activityFile ,
-                  simil::TSimSpikes );
+        loadData( simil::TCSV , networkFile , activityFile , std::string(), simil::TSimSpikes );
       }
     }
   }
@@ -540,7 +537,7 @@ namespace visimpl
 
     const auto activityFile = path.toStdString( );
 
-    loadData( simil::THDF5 , networkFile , activityFile , simil::TSimSpikes );
+    loadData( simil::THDF5 , networkFile , activityFile , std::string(), simil::TSimSpikes );
   }
 
   void MainWindow::openSubsetEventFile( const std::string& filePath ,
@@ -718,7 +715,7 @@ namespace visimpl
     _openGLWidget->setPlayer( nullptr , simil::TDataType::TDataUndefined );
     _stackViz->closeData( );
     _selectionManager->setGIDs( TGIDSet( ));
-    _domainManager->setSelection( TGIDSet( ) , tGidPosMap( ));
+    _domainManager->reset();
     _ui->actionToggleStackVizDock->setChecked( false );
     _ui->actionToggleStackVizDock->setEnabled( false );
     _ui->actionCloseData->setEnabled( false );
@@ -815,7 +812,7 @@ namespace visimpl
 
   void MainWindow::dialogSubsetImporter( void )
   {
-    if ( !_subsetImporter )
+    if ( !_subsetImporter || !_subsetEvents)
       return;
 
     _subsetImporter->reload( _subsetEvents );
@@ -901,7 +898,15 @@ namespace visimpl
     changeEditorDecayValue( );
     changeEditorStepByStepDuration( );
     changeCircuitScaleValue( );
-    _initSummaryWidget( );
+    updateSimDeltaTime();
+    updateSimTimestepsPS();
+    updateSimStepByStepDuration();
+    updateSimulationDecayValue();
+    UpdateSimulationColorMapping();
+    UpdateSimulationSizeFunction();
+    updateCircuitScaleValue();
+    
+    _initSummaryWidget();
   }
 
   void MainWindow::_initStackVizDock( void )
@@ -1273,7 +1278,7 @@ void MainWindow::_initSimControlDock(void)
   _stepByStepDurationBox->setMaximumWidth(100);
 
   _decayBox = new QDoubleSpinBox();
-  _decayBox->setMinimum(0.01);
+  _decayBox->setMinimum(0.00001);
   _decayBox->setMaximum(600.0);
   _decayBox->setDecimals(5);
   _decayBox->setMaximumWidth(100);
@@ -2064,7 +2069,9 @@ void MainWindow::_initSimControlDock(void)
 
   void MainWindow::selectionManagerChanged( void )
   {
-    setSelection( _selectionManager->selected( ) , SRC_WIDGET );
+      const auto selected = _selectionManager->selected();
+      if(!selected.empty())
+          setSelection(_selectionManager->selected(), SRC_WIDGET);
   }
 
   void MainWindow::_updateSelectionGUI( void )
@@ -2290,7 +2297,7 @@ void MainWindow::_initSimControlDock(void)
           positions.emplace(gid, glPos.at(gid));
           guidSet.emplace(gid);
       }
-      std::cout << "positions " << positions.size();
+
       setSelection(guidSet);
       auto group = _domainManager->createGroupFromSelection(positions, name);
 
@@ -2695,7 +2702,7 @@ void MainWindow::_initSimControlDock(void)
   }
 
   void MainWindow::loadData( const simil::TDataType type ,
-                             const std::string arg_1 , const std::string arg_2 ,
+                             const std::string &arg_1 , const std::string &arg_2, const std::string &arg_3,
                              const simil::TSimulationType simType ,
                              const std::string& subsetEventFile )
   {
@@ -2715,7 +2722,7 @@ void MainWindow::_initSimControlDock(void)
     QApplication::processEvents( );
 
     m_loader = std::make_shared< LoaderThread >( );
-    m_loader->setData( type , arg_1 , arg_2 );
+    m_loader->setData( type , arg_1 , arg_2, arg_3 );
 
     connect( m_loader.get( ) , SIGNAL( finished( )) ,
              this , SLOT( onDataLoaded( )));
@@ -2782,6 +2789,18 @@ void MainWindow::_initSimControlDock(void)
           m_loader = nullptr;
       }
         break;
+      case simil::TSNUDDA:
+      {
+          const auto netData = m_loader->network();
+          const auto simData = m_loader->simulationData();
+
+          player = new simil::SpikesPlayer();
+          player->LoadData(netData, simData);
+
+          auto se = new simil::SubsetEventManager(*netData->subsetsEvents());
+          _subsetEvents = se;
+      }
+          break;
       case simil::TREST:
       {
         const auto netData = m_loader->network( );
@@ -2790,7 +2809,7 @@ void MainWindow::_initSimControlDock(void)
         player = new simil::SpikesPlayer( );
         player->LoadData( netData , simData );
 
-        _subsetEvents = netData->subsetsEvents( );
+        _subsetEvents = netData->subsetsEvents();
 
         m_loader = nullptr;
       }
@@ -2863,10 +2882,10 @@ void MainWindow::_initSimControlDock(void)
       case simil::TDataType::TREST:
       {
 #ifdef SIMIL_WITH_REST_API
-        //const auto waitTime = m_loader->RESTLoader( )->getConfiguration( ).waitTime;
-        //_objectInspectorGB->setCheckTimer( waitTime );
-        //_objectInspectorGB->setCheckUpdates( true );
-        //_ui->actionConfigureREST->setEnabled( true );
+        const auto waitTime = m_loader->RESTLoader( )->getConfiguration( ).waitTime;
+        _objectInspectorGB->setCheckTimer( waitTime );
+        _objectInspectorGB->setCheckUpdates( true );
+        _ui->actionConfigureREST->setEnabled( true );
 #endif
       }
         break;
@@ -3763,63 +3782,11 @@ void MainWindow::_initSimControlDock(void)
       if(activityInputFile.empty() && activityOutputFile.empty())
           return;
 
-      QApplication::setOverrideCursor(Qt::WaitCursor);
+      loadData(simil::TSNUDDA, networkFile, activityInputFile, activityOutputFile, simil::TSimSpikes);
+}
 
-      _objectInspectorGB->setCheckUpdates(false);
-      _ui->actionConfigureREST->setEnabled(false);
-
-      m_loaderDialog = new LoadingDialog(this);
-      m_loaderDialog->show();
-
-      QApplication::processEvents();
-
-      SnuddaLoader loader;
-      auto network = loader.loadNetwork(networkFile);
-      m_loaderDialog->setNetwork(network->gidsSize());
-      m_loaderDialog->setProgress(33);
-      QApplication::processEvents();
-      auto activity = loader.loadSimulationData(activityInputFile, activityOutputFile);
-      m_loaderDialog->setSpikesValue(dynamic_cast<simil::SpikeData*>(activity.get())->spikes().size());
-      m_loaderDialog->setProgress(100);
-      QApplication::processEvents();
-
-      auto groups = loader.loadGroups();
-
-      activity->setGids(network->gids());
-      activity->setPositions(network->positions());
-
-      simil::SpikesPlayer* player = nullptr;
-      player = new simil::SpikesPlayer();
-      
-      std::shared_ptr<simil::SimulationData> sharedSimData = std::move(activity);
-      player->LoadData(sharedSimData);
-
-      _openGLWidget->setPlayer(player, simil::TDataType::THDF5);
-      _modeSelectionWidget->setCurrentIndex(0);
-
-      _openGLWidget->showEventsActivityLabels(_ui->actionShowEventsActivity->isChecked());
-      _openGLWidget->idleUpdate(_ui->actionUpdateOnIdle->isChecked());
-
-      configureComponents();
-
-      _configurePlayer();
-
-      _comboAttribSelection->clear();
-
-      _stackViz->init(player, _subsetEvents);
-
-      _subsetImporter->reload(_subsetEvents);
-
-      for(auto &group: groups)
-          addGroup(group.first, group.second);
-      
-      closeLoadingDialog();
-
-      QApplication::restoreOverrideCursor();
-  }
-
-  void MainWindow::configureREST( )
-  {
+void MainWindow::configureREST( )
+{
 #ifdef SIMIL_WITH_REST_API
     if ( !m_loader )
     {

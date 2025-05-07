@@ -343,6 +343,7 @@ namespace visimpl
     group->getModel( )->setParticleSize( DEFAULT_PARTICLE_SIZE );
     group->getModel( )->setAccumulativeMode( _accumulativeMode );
     group->sizeFunction(DEFAULT_PARTICLE_SIZE);
+    group->getModel()->setDecay(_decay);
 
     std::vector <uint32_t> ids;
     std::vector <NeuronParticle> particles;
@@ -377,6 +378,7 @@ namespace visimpl
 
     group->getModel( )->setParticleSize( DEFAULT_PARTICLE_SIZE );
     group->getModel( )->setAccumulativeMode( _accumulativeMode );
+    group->getModel()->setDecay(_decay);
     group->sizeFunction(DEFAULT_PARTICLE_SIZE);
 
     std::vector <uint32_t> ids;
@@ -397,6 +399,23 @@ namespace visimpl
     _groupClusters[ name ] = group;
 
     return group;
+  }
+
+  void DomainManager::reset()
+  {
+      _mode = VisualMode::Selection;
+      _selectionGids.clear();
+      setSelection(TGIDSet(), tGidPosMap());
+      _groupClusters.clear();
+      _attributeClusters.clear();
+      _attributeNames.clear();
+      _attributeTypeGids.clear();
+      _decay = 1.5f;
+      float minLimit = std::numeric_limits<float>::min();
+      float maxLimit = std::numeric_limits<float>::max();
+      glm::vec3 min(maxLimit, maxLimit, maxLimit);
+      glm::vec3 max(minLimit, minLimit, minLimit);
+      _boundingBox = std::make_pair(min, max);
   }
 
   void DomainManager::removeGroup( const std::string& name )
@@ -441,11 +460,10 @@ namespace visimpl
       group->colorMapping( colorVariation );
 
       std::vector <NeuronParticle> particles;
-      for ( const auto& gid: gids )
-      {
-        NeuronParticle p;
-        p.position = positions.at( gid );
-        particles.push_back( p );
+      for (const auto& gid : gids) {
+          NeuronParticle p;
+          p.position = positions.at(gid);
+          particles.push_back(p);
       }
 
       group->setParticles( gids , particles );

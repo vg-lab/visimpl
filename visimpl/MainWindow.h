@@ -100,8 +100,9 @@ namespace visimpl
     void showStatusBarMessage( const QString& message );
 
     void loadData( const simil::TDataType type ,
-                   const std::string arg_1 ,
-                   const std::string arg_2 ,
+                   const std::string &arg_1,
+                   const std::string &arg_2,
+                   const std::string &arg_3,
                    const simil::TSimulationType simType = simil::TSimulationType::TSimSpikes ,
                    const std::string& subsetEventFile = std::string( ));
 
