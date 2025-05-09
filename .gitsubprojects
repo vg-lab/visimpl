@@ -4,7 +4,7 @@
 #git_subproject( gmrvlex https://github.com/vg-lab/gmrvlex.git c20b194 )
 #git_subproject( Brion https://github.com/BlueBrain/Brion.git 073f356 )
 git_subproject( ReTo https://github.com/vg-lab/ReTo.git b915c02 )
-git_subproject( SimIL https://github.com/vg-lab/SimIL.git f9cd5f9c )
+git_subproject( SimIL https://github.com/vg-lab/SimIL.git 6c25d596 )
 git_subproject( scoop https://github.com/vg-lab/scoop.git 1185a5a )
 git_subproject( plab https://github.com/vg-lab/particlelab.git dbaf1b3 )
 git_subproject( acuterecorder https://github.com/vg-lab/AcuteRecorder.git 92321d2 )
