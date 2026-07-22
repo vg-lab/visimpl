@@ -1,61 +1,5 @@
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
-#   ViSimpl
-#   2015-2019 (c) ViSimpl / Universidad Rey Juan Carlos
-#   sergio.galindo@urjc.es
-#
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
-
-set(PROJECT_VERSION_ABI ${${PROJECT_NAME}_VERSION_ABI})
-
-add_definitions(-DVISIMPL_SKIP_GLEW_INCLUDE -DPLAB_SKIP_GLEW_INCLUDE)
-
-set(Name Visimpl)
-set(NAME VISIMPL)
-set(namespace visimpl)
-set(NAMESPACE VISIMPL)
-set(INCLUDE_NAME visimpl)
-configure_file(${CMAKE_SOURCE_DIR}/CMake/common/cpp/api.h
-  ${PROJECT_BINARY_DIR}/include/visimpl/api.h @ONLY)
-configure_file(${CMAKE_SOURCE_DIR}/CMake/common/cpp/version.h
-  ${PROJECT_BINARY_DIR}/include/visimpl/version.h @ONLY)
-configure_file(${CMAKE_SOURCE_DIR}/CMake/common/cpp/version.cpp
-  ${PROJECT_BINARY_DIR}/src/visimpl/version.cpp @ONLY)
-
-set(UIDIR ${PROJECT_SOURCE_DIR}/ui)
-set(QRCDIR ${PROJECT_SOURCE_DIR}/qrc)
-
-#set(CMAKE_AUTOMOC ON)
-#set(CMAKE_AUTOUIC ON)
-
-set(VISIMPL_SOURCES_BASE
-  visimpl.ui
-  SaveScreenshotDialog.ui
-  resources.qrc
-
-  MainWindow.cpp
-  OpenGLWidget.cpp
-  SaveScreenshotDialog.cpp
-
-  VisualGroup.cpp
-  DomainManager.cpp
-
-  SelectionManagerWidget.cpp
-  SubsetImporter.cpp
-
-  GlewInitializer.cpp
-
-  particlelab/NeuronParticle.cpp
-  particlelab/StaticGradientModel.cpp
-
-  render/Plane.cpp
-)
-
-set(VISIMPL_SOURCES
-        ${VISIMPL_SOURCES_BASE}
-        visimpl.cpp
-        ${PROJECT_BINARY_DIR}/src/visimpl/version.cpp)
-
-set(VISIMPL_HEADERS_BASE
+# Define headers
+set(VISIMPL_HEADERS
   OpenGLWidget.h
   MainWindow.h
 
@@ -75,76 +19,139 @@ set(VISIMPL_HEADERS_BASE
   render/Plane.h
 )
 
-set(VISIMPL_HEADERS
-        ${VISIMPL_HEADERS_BASE}
-        ${PROJECT_BINARY_DIR}/include/visimpl/version.h)
+# Define source files
+set(VISIMPL_SOURCES
+  visimpl.ui
+  SaveScreenshotDialog.ui
+  resources.qrc
 
-include_directories(${CMAKE_CURRENT_BINARY_DIR})
+  visimpl.cpp
+  MainWindow.cpp
+  OpenGLWidget.cpp
+  SaveScreenshotDialog.cpp
 
-set(VISIMPL_LINK_LIBRARIES
-  Qt5::Core
-  Qt5::Widgets
-  Qt5::OpenGL
-  ReTo
-  SimIL
-  plab
-  sumrice
-  scoop
-  acuterecorder
+  VisualGroup.cpp
+  DomainManager.cpp
+
+  SelectionManagerWidget.cpp
+  SubsetImporter.cpp
+
+  GlewInitializer.cpp
+
+  particlelab/NeuronParticle.cpp
+  particlelab/StaticGradientModel.cpp
+
+  render/Plane.cpp
 )
 
-if(WIN32)
-  if(MINGW)
-  	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -mwindows")
-  endif(MINGW)
-  configure_file("${PROJECT_SOURCE_DIR}/visimpl/visimplWinProps.rc.in" "${PROJECT_BINARY_DIR}/visimplWinProps.rc")
-  set( VISIMPL_SOURCES ${VISIMPL_SOURCES} "${PROJECT_BINARY_DIR}/visimplWinProps.rc")
-  add_definitions("-DVISIMPL_STATIC")
-endif(WIN32)
+# # Create the includes strings
+# set(HEADER_INCLUDES "")
+# foreach(header ${VISIMPL_PUBLIC_HEADERS})
+#   string(APPEND HEADER_INCLUDES "#include <${PROJECT_NAME_LOWER}/${header}>\n")
+# endforeach()
 
-if ( NOT DEFAULT_CONTEXT_OPENGL_MAJOR )
-  set( DEFAULT_CONTEXT_OPENGL_MAJOR 4 )
-endif( )
-if ( NOT DEFAULT_CONTEXT_OPENGL_MINOR )
-  set( DEFAULT_CONTEXT_OPENGL_MINOR 4 )
-endif( )
+# # Generate the unified header
+# configure_file(
+#   "${PROJECT_SOURCE_DIR}/cmake/unified_header.h.in"
+#   "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME_LOWER}.h"
+# )
 
-add_definitions( "-DDEFAULT_CONTEXT_OPENGL_MAJOR=${DEFAULT_CONTEXT_OPENGL_MAJOR}" )
-add_definitions( "-DDEFAULT_CONTEXT_OPENGL_MINOR=${DEFAULT_CONTEXT_OPENGL_MINOR}" )
-
-if (ZEROEQ_FOUND)
-  list(APPEND VISIMPL_LINK_LIBRARIES ZeroEQ ${CMAKE_THREAD_LIBS_INIT})
+# Get the current Git commit for the version header
+find_package(Git)
+if(Git_FOUND)
+  execute_process(
+    COMMAND ${GIT_EXECUTABLE} --no-pager log -n 1 HEAD "--pretty=format:%h"
+    OUTPUT_VARIABLE GIT_COMMIT_HASH
+    RESULT_VARIABLE git_result
+    ERROR_QUIET
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+  )
+  if(git_result EQUAL 0)
+    message(STATUS "Last ${PROJECT_NAME} Git commit: ${GIT_COMMIT_HASH}")
+  endif()
 endif()
 
-if (GMRVLEX_FOUND)
-  list( APPEND VISIMPL_LINK_LIBRARIES gmrvlex )
-endif()
+# Generate the version header
+configure_file (
+  "${PROJECT_SOURCE_DIR}/cmake/version.h.in"
+  "${PROJECT_BINARY_DIR}/${PROJECT_NAME_LOWER}/version.h"
+)
 
-if (LEXIS_FOUND)
-  list( APPEND VISIMPL_LINK_LIBRARIES Lexis )
-endif()
+# Enable Qt generators
+set(CMAKE_AUTORCC ON)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTOUIC ON)
 
-if (DEFLECT_FOUND)
-  list(APPEND VISIMPL_LINK_LIBRARIES Deflect)
-endif()
+# Create the target
+add_executable(${PROJECT_NAME})
 
-if (BRION_FOUND)
-  list(APPEND VISIMPL_LINK_LIBRARIES Brion Brain)
-endif()
+# set_target_properties(${PROJECT_NAME} PROPERTIES
+#   VERSION ${PROJECT_VERSION}
+#   SOVERSION ${PROJECT_VERSION_MAJOR}
+# )
 
-if (APPLE)
-  set(VISIMPL_ICON visimpl.icns)
-endif()
+# Add sources to the target
+target_sources(${PROJECT_NAME}
+  PRIVATE
+    ${VISIMPL_SOURCES}
+  PRIVATE
+    FILE_SET public_headers
+      TYPE HEADERS
+      BASE_DIRS
+        ${PROJECT_SOURCE_DIR}
+      FILES
+        ${VISIMPL_HEADERS}
+)
 
-if (UNIX AND NOT APPLE)
-  set(VISIMPL_ICON visimpl.png )
-endif()
+# Add generated sources to the target
+target_sources(${PROJECT_NAME}
+  PRIVATE
+    FILE_SET public_headers_generated
+      TYPE HEADERS
+      BASE_DIRS
+        ${PROJECT_BINARY_DIR}
+      FILES
+        # Generated headers
+        # ${PROJECT_BINARY_DIR}/${PROJECT_NAME_LOWER}/${PROJECT_NAME_LOWER}.h
+        # ${PROJECT_BINARY_DIR}/${PROJECT_NAME_LOWER}/${PROJECT_NAME_LOWER}_export.h
+        ${PROJECT_BINARY_DIR}/${PROJECT_NAME_LOWER}/version.h
+)
 
-common_application( visimpl GUI ${COMMON_APP_ARGS})
+# Add compile definitions 
+target_compile_definitions(${PROJECT_NAME}
+  PUBLIC
+  PRIVATE
+    DEFAULT_CONTEXT_OPENGL_MAJOR=${DEFAULT_CONTEXT_OPENGL_MAJOR}
+    DEFAULT_CONTEXT_OPENGL_MINOR=${DEFAULT_CONTEXT_OPENGL_MINOR}
+    $<$<STREQUAL:${CMAKE_BUILD_TYPE},Debug>:DEBUG>
+    $<$<BOOL:${VISIMPL_USE_SIMIL}>:VISIMPL_USE_SIMIL>
+    $<$<BOOL:${SIMIL_USE_BRION}>:SIMIL_USE_BRION>
+)
 
-if(VISIMPL_BUILD_TESTS)
-    set(VISIMPL_TEST_LIB_SOURCES ${VISIMPL_SOURCES_BASE})
-    set(VISIMPL_TEST_LIB_HEADERS ${VISIMPL_HEADERS_BASE})
-    set(VISIMPL_TEST_LIB_LINK_LIBRARIES ${VISIMPL_LINK_LIBRARIES})
-    common_library(visimpl_test_lib)
-endif()
+# Link libraries
+target_link_libraries(${PROJECT_NAME}
+  PUBLIC
+  PRIVATE
+    Qt5::Core
+    Qt5::Widgets
+    Qt5::OpenGL
+    Threads::Threads
+    # glm::glm
+    ReTo::ReTo
+    plab::plab
+    SimIL::SimIL
+    scoop::scoop
+    acuterecorder::acuterecorder
+    visimpl::sumrice
+    GLEW::GLEW
+)
+
+# Define installation directory variables
+include(GNUInstallDirs)
+
+# Create an export
+install(TARGETS ${PROJECT_NAME}
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)

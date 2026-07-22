@@ -743,8 +743,8 @@ namespace visimpl
     QString msj =
       QString( "<h2>ViSimpl</h2>" ) +
       tr( "A multi-view visual analyzer of brain simulation data. " ) + "<br>" +
-      tr( "Version " ) + visimpl::Version::getString( ).c_str( ) +
-      tr( " rev (%1)<br>" ).arg( visimpl::Version::getRevision( )) +
+      tr( "Version " ) + VISIMPL_VERSION_MAJOR +
+      tr( " rev (%1)<br>" ).arg( VISIMPL_REV_STRING ) +
       "<a href='https://vg-lab.es/visimpl/'>https://vg-lab.es/visimpl</a>" +
       "<h4>" + tr( "Build info:" ) + "</h4>" +
       "<ul><li>Qt " + QT_VERSION_STR +
@@ -785,7 +785,7 @@ namespace visimpl
       "</li><li>ZeroEQ " + tr( "support not built." ) +
       #endif
 
-      "</li><li>AcuteRecorder " + ACUTERECORDER_REV_STRING +
+      // "</li><li>AcuteRecorder " + ACUTERECORDER_REV_STRING +
 
       "</li></ul>" + "<h4>" + tr( "Developed by:" ) + "</h4>" +
       "VG-Lab / URJC / UPM"
@@ -2334,8 +2334,8 @@ void MainWindow::_initSimControlDock(void)
         filteredGIDs , _openGLWidget->getGidPositions( ) , groupName );
 
       const auto color = _subsetEvents->getSubsetColor( groupName );
-      QColor groupColor = QColor::fromRgbF( color.x( ) , color.y( ) ,
-                                            color.z( ));
+      QColor groupColor = QColor::fromRgbF( color.r , color.g ,
+                                            color.b);
 
       addGroupControls( group , _domainManager->getGroupAmount( ) - 1 ,
                         filteredGIDs.size( ) , groupColor );

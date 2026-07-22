@@ -26,7 +26,7 @@
 // Qt
 #include <QDialog>
 
-#include <sumrice/api.h>
+#include <sumrice/sumrice_export.h>
 
 class QRadioButton;
 class QShowEvent;
@@ -36,7 +36,7 @@ class QShowEvent;
  *        choose closing options for REST datasets.
  *
  */
-class SUMRICE_API CloseDataDialog
+class SUMRICE_EXPORT CloseDataDialog
 : public QDialog
 {
     Q_OBJECT

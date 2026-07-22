@@ -27,11 +27,11 @@
 
 #include <unordered_map>
 #include <simil/simil.h>
-#include <sumrice/api.h>
+#include <sumrice/sumrice_export.h>
 
 namespace visimpl
 {
-  class SUMRICE_API CorrelationComputer
+  class SUMRICE_EXPORT CorrelationComputer
   {
   public:
 

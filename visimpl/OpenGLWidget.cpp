@@ -862,11 +862,11 @@ namespace visimpl
     vec3 bbmin = vec3( );
     vec3 bbmax = vec3( );
     auto gidit = _player->gids( ).cbegin( );
-    auto insertElement = [ & ]( const vmml::Vector3f& v )
+    auto insertElement = [ & ]( const glm::vec3& v )
     {
-      const vec3 position( v.x( ) * _scaleFactor.x ,
-                           v.y( ) * _scaleFactor.y ,
-                           v.z( ) * _scaleFactor.z );
+      const vec3 position( v.x * _scaleFactor.x ,
+                           v.y * _scaleFactor.y ,
+                           v.z * _scaleFactor.z );
 
       _gidPositions.insert( std::make_pair( *gidit , position ));
       if ( gidit == _player->gids( ).cbegin( ))

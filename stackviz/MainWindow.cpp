@@ -1005,8 +1005,8 @@ void MainWindow::aboutDialog( void )
   QString msj =
     QString( "<h2>ViSimpl - StackViz</h2>" ) +
     tr( "A multi-view visual analyzer of brain simulation data. " ) + "<br>" +
-    tr( "Version " ) + stackviz::Version::getString( ).c_str( ) +
-    tr( " rev (%1)<br>" ).arg( stackviz::Version::getRevision( )) +
+    tr( "Version " ) + STACKVIZ_VERSION +
+    tr( " rev (%1)<br>" ).arg( STACKVIZ_REV_STRING ) +
     "<a href='https://vg-lab.es/visimpl/'>https://vg-lab.es/visimpl</a>" +
     "<h4>" + tr( "Build info:" ) + "</h4>" +
     "<ul><li>Qt " + QT_VERSION_STR +
@@ -1047,7 +1047,7 @@ void MainWindow::aboutDialog( void )
     "</li><li>ZeroEQ " + tr( "support not built." ) +
     #endif
 
-    "</li><li>AcuteRecorder " + ACUTERECORDER_REV_STRING +
+    // "</li><li>AcuteRecorder " + ACUTERECORDER_REV_STRING +
 
     "</li></ul>" + "<h4>" + tr( "Developed by:" ) + "</h4>" +
     "VG-Lab / URJC / UPM"

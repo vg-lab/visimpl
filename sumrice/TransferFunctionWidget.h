@@ -24,7 +24,7 @@
 #define __TRANSFERFUNCTIONWIDGET_H__
 
 // Sumrice
-#include <sumrice/api.h>
+#include <sumrice/sumrice_export.h>
 #include <sumrice/types.h>
 
 // Qt
@@ -39,7 +39,7 @@ class QDoubleSpinBox;
 class QLabel;
 class QComboBox;
 
-class SUMRICE_API TransferFunctionWidget : public QWidget
+class SUMRICE_EXPORT TransferFunctionWidget : public QWidget
 {
   Q_OBJECT;
 

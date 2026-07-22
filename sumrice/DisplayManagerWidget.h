@@ -24,7 +24,7 @@
 #define DISPLAYMANAGERWIDGET_H_
 
 #include <sumrice/sumrice.h>
-#include <sumrice/api.h>
+#include <sumrice/sumrice_export.h>
 
 class QGridLayout;
 class QWidget;
@@ -66,7 +66,7 @@ namespace visimpl
                       > TDisplayHistogramTuple;
 
 
-  class SUMRICE_API DisplayManagerWidget : public QWidget
+  class SUMRICE_EXPORT DisplayManagerWidget : public QWidget
   {
     Q_OBJECT;
 

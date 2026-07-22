@@ -27,7 +27,7 @@
 #include <QDialog>
 #include <QWidget>
 
-#include <sumrice/api.h>
+#include <sumrice/sumrice_export.h>
 
 class QSpinBox;
 
@@ -35,7 +35,7 @@ class QSpinBox;
  * \brief Implements a widget with the REST configuration options.
  *
  */
-class SUMRICE_API RESTConfigurationWidget
+class SUMRICE_EXPORT RESTConfigurationWidget
 : public QWidget
 {
     Q_OBJECT
@@ -86,7 +86,7 @@ class SUMRICE_API RESTConfigurationWidget
  * \brief Implements a dialog to configure REST connection options.
  *
  */
-class SUMRICE_API ConfigureRESTDialog
+class SUMRICE_EXPORT ConfigureRESTDialog
 : public QDialog
 {
     Q_OBJECT

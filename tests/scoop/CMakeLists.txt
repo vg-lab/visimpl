@@ -1,13 +1,17 @@
-# ParticleLab tests
+# scoop tests
+add_project_test(
+  TARGET_NAME test_scoop_color
+  SOURCES
+    color.cpp
+  LINK_LIBRARIES
+    visimpl::VisimplTesting
+    scoop::scoop
+)
 
-set(TEST_LIBRARIES
-        VisimplTesting
-        ${EXTERNAL_LIBS_DEPENDENCIES})
-
-add_executable(test_scoop_color color.cpp)
-target_link_libraries(test_scoop_color ${TEST_LIBRARIES})
-add_test(NAME test_scoop_color COMMAND test_scoop_color)
-
-add_executable(test_scoop_color_palette color_palette.cpp)
-target_link_libraries(test_scoop_color_palette ${TEST_LIBRARIES})
-add_test(NAME test_scoop_color_palette COMMAND test_scoop_color_palette)
+add_project_test(
+  TARGET_NAME test_scoop_color_palette
+  SOURCES
+    color_palette.cpp
+  LINK_LIBRARIES
+    scoop::scoop
+)

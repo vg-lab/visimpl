@@ -1,100 +1,125 @@
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
-#   ViSimpl
-#   2015-2016 (c) ViSimpl / Universidad Rey Juan Carlos
-#   sergio.galindo@urjc.es
-#
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+# Set the target name
+set(CURRENT_TARGET_NAME stackviz)
+string(TOLOWER ${CURRENT_TARGET_NAME} CURRENT_TARGET_NAME_LOWER)
+string(TOUPPER ${CURRENT_TARGET_NAME} CURRENT_TARGET_NAME_UPPER)
 
-set(PROJECT_VERSION_ABI ${${PROJECT_NAME}_VERSION_ABI})
- 
-set(Name Stackviz)
-set(NAME STACKVIZ)
-set(namespace stackviz)
-set(NAMESPACE STACKVIZ)
-set(INCLUDE_NAME stackviz)
-configure_file(${CMAKE_SOURCE_DIR}/CMake/common/cpp/api.h
-  ${PROJECT_BINARY_DIR}/include/stackviz/api.h @ONLY)
-configure_file(${CMAKE_SOURCE_DIR}/CMake/common/cpp/version.h
-  ${PROJECT_BINARY_DIR}/include/stackviz/version.h @ONLY)
-configure_file(${CMAKE_SOURCE_DIR}/CMake/common/cpp/version.cpp
-  ${PROJECT_BINARY_DIR}/src/stackviz/version.cpp @ONLY)
+# Define headers
+set(STACKVIZ_HEADERS
+  MainWindow.h
+  log.h
+)
 
-
-set(UIDIR ${PROJECT_SOURCE_DIR}/ui)
-set(QRCDIR ${PROJECT_SOURCE_DIR}/qrc)
-
+# Define source files
 set(STACKVIZ_SOURCES
-  ${PROJECT_BINARY_DIR}/src/stackviz/version.cpp
   stackviz.ui
   resources.qrc
   stackviz.cpp
   MainWindow.cpp
 )
 
-set(STACKVIZ_HEADERS
-  ${PROJECT_BINARY_DIR}/include/stackviz/version.h
-  MainWindow.h
-  log.h  
+
+# # Create the includes strings
+# set(HEADER_INCLUDES "")
+# foreach(header ${STACKVIZ_PUBLIC_HEADERS})
+#   string(APPEND HEADER_INCLUDES "#include <${CURRENT_TARGET_NAME_LOWER}/${header}>\n")
+# endforeach()
+
+# # Generate the unified header
+# configure_file(
+#   "${PROJECT_SOURCE_DIR}/cmake/unified_header-component.h.in"
+#   "${CMAKE_CURRENT_BINARY_DIR}/${CURRENT_TARGET_NAME_LOWER}.h"
+# )
+
+# Get the current Git commit for the version header
+find_package(Git)
+if(Git_FOUND)
+  execute_process(
+    COMMAND ${GIT_EXECUTABLE} --no-pager log -n 1 HEAD "--pretty=format:%h"
+    OUTPUT_VARIABLE GIT_COMMIT_HASH
+    RESULT_VARIABLE git_result
+    ERROR_QUIET
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+  )
+  if(git_result EQUAL 0)
+    message(STATUS "Last ${PROJECT_NAME}::${CURRENT_TARGET_NAME} Git commit: ${GIT_COMMIT_HASH}")
+  endif()
+endif()
+
+# Generate the version header
+configure_file (
+  "${PROJECT_SOURCE_DIR}/cmake/version-component.h.in"
+  "${PROJECT_BINARY_DIR}/${CURRENT_TARGET_NAME_LOWER}/version.h"
 )
 
-include_directories(${CMAKE_CURRENT_BINARY_DIR})
+# Enable Qt generators
+set(CMAKE_AUTORCC ON)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTOUIC ON)
 
-set(STACKVIZ_LINK_LIBRARIES
-  Qt5::Core
-  Qt5::Widgets
-  Qt5::OpenGL
-  sumrice
-  scoop
-  acuterecorder
+# Create the target
+add_executable(${CURRENT_TARGET_NAME})
+
+# set_target_properties(${CURRENT_TARGET_NAME} PROPERTIES
+#   VERSION ${PROJECT_VERSION}
+#   SOVERSION ${PROJECT_VERSION_MAJOR}
+# )
+
+# Add sources to the target
+target_sources(${CURRENT_TARGET_NAME}
+  PRIVATE
+    ${STACKVIZ_SOURCES}
+  PRIVATE
+    FILE_SET public_headers
+      TYPE HEADERS
+      BASE_DIRS
+        ${PROJECT_SOURCE_DIR}
+      FILES
+        ${STACKVIZ_HEADERS}
 )
 
-if(WIN32)
-  if(MINGW)
-  	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -mwindows")
-  endif(MINGW)
-  configure_file("${PROJECT_SOURCE_DIR}/stackviz/stackvizWinProps.rc.in" "${PROJECT_BINARY_DIR}/stackvizWinProps.rc")
-  set( STACKVIZ_SOURCES ${STACKVIZ_SOURCES} "${PROJECT_BINARY_DIR}/stackvizWinProps.rc")  
-  add_definitions("-DSTACKVIZ_STATIC")
-endif(WIN32)
+# Add generated sources to the target
+target_sources(${CURRENT_TARGET_NAME}
+  PRIVATE
+    FILE_SET public_headers_generated
+      TYPE HEADERS
+      BASE_DIRS
+        ${PROJECT_BINARY_DIR}
+      FILES
+        # Generated headers
+        # ${PROJECT_BINARY_DIR}/${CURRENT_TARGET_NAME_LOWER}/${CURRENT_TARGET_NAME_LOWER}.h
+        # ${PROJECT_BINARY_DIR}/${CURRENT_TARGET_NAME_LOWER}/${CURRENT_TARGET_NAME_LOWER}_export.h
+        ${PROJECT_BINARY_DIR}/${CURRENT_TARGET_NAME_LOWER}/version.h
+)
 
-if ( NOT DEFAULT_CONTEXT_OPENGL_MAJOR )
-  set( DEFAULT_CONTEXT_OPENGL_MAJOR 3 )
-endif( )
-if ( NOT DEFAULT_CONTEXT_OPENGL_MINOR )
-  set( DEFAULT_CONTEXT_OPENGL_MINOR 3 )
-endif( )
+# Add compile definitions 
+target_compile_definitions(${CURRENT_TARGET_NAME}
+  PUBLIC
+  PRIVATE
+    DEFAULT_CONTEXT_OPENGL_MAJOR=${DEFAULT_CONTEXT_OPENGL_MAJOR}
+    DEFAULT_CONTEXT_OPENGL_MINOR=${DEFAULT_CONTEXT_OPENGL_MINOR}
+    $<$<STREQUAL:${CMAKE_BUILD_TYPE},Debug>:DEBUG>
+    $<$<BOOL:${VISIMPL_USE_SIMIL}>:VISIMPL_USE_SIMIL>
+)
 
-add_definitions( "-DDEFAULT_CONTEXT_OPENGL_MAJOR=${DEFAULT_CONTEXT_OPENGL_MAJOR}" )
-add_definitions( "-DDEFAULT_CONTEXT_OPENGL_MINOR=${DEFAULT_CONTEXT_OPENGL_MINOR}" )
+# Link libraries
+target_link_libraries(${CURRENT_TARGET_NAME}
+  PUBLIC
+  PRIVATE
+    Qt5::Core
+    Qt5::Widgets
+    Qt5::OpenGL
+    Threads::Threads
+    scoop::scoop
+    acuterecorder::acuterecorder
+    visimpl::sumrice
+)
 
-if (ZEROEQ_FOUND)
-  list(APPEND STACKVIZ_LINK_LIBRARIES ZeroEQ ${CMAKE_THREAD_LIBS_INIT})
-endif()
+# Define installation directory variables
+include(GNUInstallDirs)
 
-if (GMRVLEX_FOUND)
-  list( APPEND STACKVIZ_LINK_LIBRARIES gmrvlex )
-endif()
-
-if (LEXIS_FOUND)
-  list( APPEND STACKVIZ_LINK_LIBRARIES Lexis )
-endif()
-
-if (DEFLECT_FOUND)
-  list(APPEND STACKVIZ_LINK_LIBRARIES Deflect)
-endif()
-
-if (BRION_FOUND)
-  list(APPEND STACKVIZ_LINK_LIBRARIES Brion Brain)
-endif()
-
-
-if (APPLE)
-  set(STACKVIZ_ICON visimpl.icns)
-endif()
-
-if (UNIX AND NOT APPLE)
-  set(STACKVIZ_ICON visimpl.png )
-endif()
-
-
-common_application( stackviz GUI ${COMMON_APP_ARGS})
+# Create an export
+install(TARGETS ${CURRENT_TARGET_NAME}
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)

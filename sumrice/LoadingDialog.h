@@ -9,7 +9,7 @@
 #define SUMRICE_LOADINGDIALOG_H_
 
 // Sumrice
-#include <sumrice/api.h>
+#include <sumrice/sumrice_export.h>
 
 // Qt
 #include <QDialog>
@@ -21,7 +21,7 @@ class QProgressBar;
  * \brief Dialog that shows data loading progress.
  *
  */
-class SUMRICE_API LoadingDialog
+class SUMRICE_EXPORT LoadingDialog
 : public QDialog
 {
     Q_OBJECT

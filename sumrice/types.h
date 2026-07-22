@@ -32,8 +32,6 @@
 #include <QColor>
 #include <QPainterPath>
 
-#include <vmmlib/vmmlib.h>
-
 #include <simil/simil.h>
 
 #include <glm/vec3.hpp>
@@ -55,7 +53,7 @@ namespace visimpl
   typedef std::unordered_map< unsigned int, unsigned int > TUIntUintMap;
 
   typedef std::set< uint32_t > TGIDSet;
-  typedef std::vector< vmml::Vector3f > TPosVect;
+  typedef std::vector< glm::vec3 > TPosVect;
 
   typedef std::unordered_set< uint32_t > GIDUSet;
 

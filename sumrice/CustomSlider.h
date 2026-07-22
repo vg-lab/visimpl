@@ -26,9 +26,9 @@
 #include <QMouseEvent>
 #include <QSlider>
 
-#include <sumrice/api.h>
+#include <sumrice/sumrice_export.h>
 
-class SUMRICE_API CustomSlider : public QSlider
+class SUMRICE_EXPORT CustomSlider : public QSlider
 {
     Q_OBJECT
 public:

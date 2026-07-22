@@ -12,7 +12,7 @@
 #include <memory>
 #include <thread>
 
-#include <sumrice/api.h>
+#include <sumrice/sumrice_export.h>
 
 #ifdef VISIMPL_USE_ZEROEQ
 
@@ -25,9 +25,9 @@
 
 namespace visimpl
 {
-  bool SUMRICE_API isValidIPAddress( const std::string& address );
+  bool SUMRICE_EXPORT isValidIPAddress( const std::string& address );
 
-  std::pair< QColor , QColor > SUMRICE_API generateColorPair( const scoop::Color& color );
+  std::pair< QColor , QColor > SUMRICE_EXPORT generateColorPair( const scoop::Color& color );
 
   template< class ForwardIt , class T , class Compare >
   ForwardIt lower_bound( ForwardIt first , ForwardIt last ,
@@ -55,7 +55,7 @@ namespace visimpl
 
 #ifdef VISIMPL_USE_ZEROEQ
 
-  class SUMRICE_API ZeroEQConfig
+  class SUMRICE_EXPORT ZeroEQConfig
   {
   public:
     /** \brief Singleton instance method.

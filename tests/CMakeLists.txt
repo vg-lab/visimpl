@@ -1,100 +1,75 @@
+if(VISIMPL_WITH_TESTS)
 
-find_package(Qt5 REQUIRED COMPONENTS Core Gui Network Widgets Test)
+  # Function to add a test
+  function(add_project_test)
+    set(options)
+    set(oneValueArgs TARGET_NAME)
+    set(multiValueArgs SOURCES LINK_LIBRARIES)
+    cmake_parse_arguments(PARSE_ARGV 0 ARG "${options}" "${oneValueArgs}" "${multiValueArgs}")
 
-enable_testing()
+    if(NOT ARG_TARGET_NAME OR NOT ARG_SOURCES)
+      message(FATAL_ERROR "TARGET_NAME and SOURCES are required arguments")
+    endif()
 
-set(VISIMPL_DIR ${CMAKE_SOURCE_DIR}/visimpl)
-set(STACKVIZ_DIR ${CMAKE_SOURCE_DIR}/stackviz)
-set(SUMRICE_DIR ${CMAKE_SOURCE_DIR}/sumrice)
-set(RETO_DIR ${CMAKE_SOURCE_DIR}/ReTo)
-set(SIMIL_DIR ${CMAKE_SOURCE_DIR}/SimIL)
-set(PLAB_DIR ${CMAKE_SOURCE_DIR}/plab)
-set(SCOOP_DIR ${CMAKE_SOURCE_DIR}/scoop)
+    add_executable(${ARG_TARGET_NAME} ${ARG_SOURCES})
+    # target_include_directories(${ARG_TARGET_NAME}
+    #   PRIVATE
+    #     ${CMAKE_CURRENT_SOURCE_DIR}
+    #     ${CMAKE_CURRENT_BINARY_DIR}
+    #     # ${PROJECT_SOURCE_DIR}/tests
+    # )
+    target_link_libraries(${ARG_TARGET_NAME} PRIVATE Boost::unit_test_framework ${ARG_LINK_LIBRARIES})
+    add_test(NAME ${ARG_TARGET_NAME} COMMAND ${ARG_TARGET_NAME})
 
-include_directories(
-        .
-        ${CMAKE_BINARY_DIR}
-        ${CMAKE_BINARY_DIR}/include
-        ${CMAKE_BINARY_DIR}/visimpl/include
-        ${CMAKE_BINARY_DIR}/stackviz/include
-        ${CMAKE_BINARY_DIR}/sumrice/include
-        ${CMAKE_BINARY_DIR}/ReTo/include
-        ${CMAKE_BINARY_DIR}/SimIL/include
-        ${CMAKE_BINARY_DIR}/plab/include
-        ${CMAKE_BINARY_DIR}/scoop/include
-        ${CMAKE_BINARY_DIR}/acuterecorder/include
-        ${CMAKE_BINARY_DIR}/Brion/include
-        ${CMAKE_BINARY_DIR}/gmrvlex/include
-        ${CMAKE_BINARY_DIR}/Lexis/include
-        ${CMAKE_BINARY_DIR}/Servus/include
-        ${CMAKE_BINARY_DIR}/ZeroEQ/include
-        ${CMAKE_BINARY_DIR}/ZeroBuf/include
-        ${CMAKE_BINARY_DIR}/vmmlib/include
+    # Create all tests target
+    if(NOT TARGET ${PROJECT_NAME}_all_tests)
+      add_custom_target(${PROJECT_NAME}_all_tests)
+    endif()
 
-        ${CMAKE_SOURCE_DIR}
-        ${CMAKE_SOURCE_DIR}/visimpl/
-        ${CMAKE_SOURCE_DIR}/stackviz/
-        ${CMAKE_SOURCE_DIR}/sumrice/
-        ${CMAKE_SOURCE_DIR}/ReTo/
-        ${CMAKE_SOURCE_DIR}/SimIL/
-        ${CMAKE_SOURCE_DIR}/plab/
-        ${CMAKE_SOURCE_DIR}/scoop/
-        ${CMAKE_SOURCE_DIR}/acuterecorder/
-        ${CMAKE_SOURCE_DIR}/Brion/
-        ${CMAKE_SOURCE_DIR}/gmrvlex/
-        ${CMAKE_SOURCE_DIR}/Lexis/
-        ${CMAKE_SOURCE_DIR}/Servus/
-        ${CMAKE_SOURCE_DIR}/ZeroEQ/
-        ${CMAKE_SOURCE_DIR}/ZeroBuf/
-        ${CMAKE_SOURCE_DIR}/vmmlib
-)
+    # Add test to global tests target
+    add_dependencies(${PROJECT_NAME}_all_tests ${ARG_TARGET_NAME})
+  endfunction()
 
-# Core
-qt5_add_resources(TEST_RESOURCES
-        # Qt resources if needed
-        )
-qt5_wrap_cpp(TEST_MOCS
-        # Qt classes MOCs if needed for testing.
-        )
+  # Dependencies
+  find_package(FreeGLUT REQUIRED)
 
-common_find_package(Boost COMPONENTS system filesystem unit_test_framework REQUIRED)
+  # Create the visimpl test target
+  add_library(VisimplTesting)
+  add_library(${PROJECT_NAME}::VisimplTesting ALIAS VisimplTesting)
 
-if (NOT Boost_FOUND)
-    return()
-endif ()
-
-set(EXTERNAL_LIBS_DEPENDENCIES
-        ${QT_LIBRARIES}
-        Qt5::Test
-        ReTo
-        SimIL
-        plab
-        sumrice
-        scoop
-        visimpl_test_lib
-        ${Boost_FILESYSTEM_LIBRARY}
-        ${Boost_SYSTEM_LIBRARY}
-        ${Boost_UNIT_TEST_FRAMEWORK_LIBRARY})
-
-set(DEPENDENCIES_SOURCES
+  # Add sources to the visimpl test target
+  target_sources(VisimplTesting
+    PRIVATE
+      visimpl_test_utils.cpp
+    PUBLIC
+      FILE_SET public_headers
+      TYPE HEADERS
+      # BASE_DIRS
+      #   ${CMAKE_CURRENT_SOURCE_DIR}
+      FILES
         visimpl_test_utils.h
-        visimpl_test_utils.cpp)
+  )
 
-add_library(VisimplTesting SHARED ${DEPENDENCIES_SOURCES})
-target_link_libraries(VisimplTesting ${EXTERNAL_LIBS_DEPENDENCIES})
+  # # Include visimpl sources
+  # target_include_directories(VisimplTesting
+  #   INTERFACE
+  #     $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}>
+  # )
 
-common_find_package_post()
+  # Link libraries
+  target_link_libraries(VisimplTesting
+    PUBLIC
+    PRIVATE
+      GLEW::GLEW
+      FreeGLUT::freeglut
+  )
 
-add_definitions(-DBOOST_TEST_DYN_LINK)
+  add_subdirectory(plab)
+  add_subdirectory(ReTo)
+  add_subdirectory(scoop)
+  add_subdirectory(sumrice)
+  add_subdirectory(visimpl)
+  # add_subdirectory(SimIL)
+  # add_subdirectory(stackviz)
 
-if (VISIMPL_BUILD_TESTS)
-
-    add_subdirectory(visimpl)
-    add_subdirectory(sumrice)
-    #  add_subdirectory(stackviz)
-    add_subdirectory(ReTo)
-    #  add_subdirectory(SimIL)
-    add_subdirectory(plab)
-    add_subdirectory(scoop)
-
-endif (VISIMPL_BUILD_TESTS)
+endif()

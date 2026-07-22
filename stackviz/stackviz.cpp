@@ -346,10 +346,10 @@ void dumpVersion( void )
 {
   std::cerr << std::endl
             << "stackviz "
-            << stackviz::Version::getMajor( ) << "."
-            << stackviz::Version::getMinor( ) << "."
-            << stackviz::Version::getPatch( )
-            << " (" << stackviz::Version::getRevision( ) << ")"
+            << STACKVIZ_VERSION_MAJOR << "."
+            << STACKVIZ_VERSION_MINOR << "."
+            << STACKVIZ_VERSION_PATCH
+            << " (" << STACKVIZ_REV_STRING << ")"
             << std::endl << std::endl;
 
   std::cerr << "ZeroEQ support built-in: ";

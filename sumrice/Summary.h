@@ -27,7 +27,7 @@
 #include <simil/simil.h>
 #include <memory>
 #include <scoop/scoop.h>
-#include <sumrice/api.h>
+#include <sumrice/sumrice_export.h>
 
 #include <QWidget>
 #include <QGridLayout>
@@ -52,7 +52,7 @@ namespace visimpl
   class HistogramWidget;
 
 
-  struct SUMRICE_API Selection
+  struct SUMRICE_EXPORT Selection
   {
   public:
 
@@ -75,7 +75,7 @@ namespace visimpl
     static unsigned int _counter;
   };
 
-  class SUMRICE_API Summary : public QWidget
+  class SUMRICE_EXPORT Summary : public QWidget
   {
 
     Q_OBJECT;

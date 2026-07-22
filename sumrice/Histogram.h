@@ -24,7 +24,7 @@
 #define __HISTOGRAM_H__
 
 #include <simil/simil.h>
-#include <sumrice/api.h>
+#include <sumrice/sumrice_export.h>
 
 #include <unordered_set>
 
@@ -36,7 +36,7 @@
 namespace visimpl
 {
 
-  class SUMRICE_API HistogramWidget : public QFrame
+  class SUMRICE_EXPORT HistogramWidget : public QFrame
   {
     friend class Summary;
 

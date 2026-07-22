@@ -24,7 +24,7 @@
 #define __STACKVIZ_SUBSETEVENTWIDGET__
 
 #include <simil/simil.h>
-#include <sumrice/api.h>
+#include <sumrice/sumrice_export.h>
 
 #include <QFrame>
 
@@ -32,7 +32,7 @@
 
 namespace visimpl
 {
-  class SUMRICE_API EventWidget : public QFrame
+  class SUMRICE_EXPORT EventWidget : public QFrame
   {
     Q_OBJECT;
 

@@ -34,7 +34,7 @@
 #include <QScrollArea>
 #include <QCheckBox>
 
-#include <sumrice/api.h>
+#include <sumrice/sumrice_export.h>
 #include <sumrice/sumrice.h>
 #include <simil/simil.h>
 
@@ -43,7 +43,7 @@ namespace visimpl
 
   class DisplayManagerWidget;
 
-  class SUMRICE_API StackViz
+  class SUMRICE_EXPORT StackViz
   : public QWidget
   {
     Q_OBJECT

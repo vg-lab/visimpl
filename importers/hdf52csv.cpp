@@ -15,7 +15,7 @@
 #include <cassert>
 #include <memory>
 #include <sys/stat.h>
-#include <limits.h>
+#include <limits>
 
 struct dotSeparator: std::numpunct<char>
 {

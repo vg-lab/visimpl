@@ -24,11 +24,10 @@
 #define SUMRICE_LOADERTHREAD_H_
 
 // Sumrice
-#include <sumrice/api.h>
+#include <sumrice/sumrice_export.h>
 
 // Simil
 #include <simil/types.h>
-#include <simil/api.h>
 #ifdef SIMIL_WITH_REST_API
 #include <simil/loaders/LoaderRestData.h>
 #endif
@@ -52,7 +51,7 @@ namespace simil
  * \brief Loads the data in a separated thread.
  *
  */
-class SUMRICE_API LoaderThread
+class SUMRICE_EXPORT LoaderThread
 : public QThread
 {
     Q_OBJECT

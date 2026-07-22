@@ -30,12 +30,12 @@
 // Simil
 #include <simil/simil.h>
 
-#include <sumrice/api.h>
+#include <sumrice/sumrice_export.h>
 
 class QWidget;
 class QLabel;
 
-class SUMRICE_API DataInspector 
+class SUMRICE_EXPORT DataInspector 
 : public QGroupBox
 {
   Q_OBJECT

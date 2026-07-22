@@ -427,10 +427,10 @@ void dumpVersion( void )
 {
   std::cerr << std::endl
             << "visimpl "
-            << visimpl::Version::getMajor( ) << "."
-            << visimpl::Version::getMinor( ) << "."
-            << visimpl::Version::getPatch( )
-            << " (" << visimpl::Version::getRevision( ) << ")"
+            << VISIMPL_VERSION_MAJOR << "."
+            << VISIMPL_VERSION_MINOR << "."
+            << VISIMPL_VERSION_PATCH
+            << " (" << VISIMPL_REV_STRING << ")"
             << std::endl << std::endl;
 
   std::cerr << "zeq support built-in: ";

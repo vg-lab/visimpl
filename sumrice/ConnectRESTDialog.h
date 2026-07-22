@@ -24,7 +24,7 @@
 #define SUMRICE_CONNECTRESTDIALOG_H_
 
 // Sumrice
-#include <sumrice/api.h>
+#include <sumrice/sumrice_export.h>
 #include <sumrice/ConfigureRESTDialog.h>
 
 // Qt
@@ -37,7 +37,7 @@ class QLineEdit;
  * \brief Implements a dialog for a REST connection configuration.
  *
  */
-class SUMRICE_API ConnectRESTDialog
+class SUMRICE_EXPORT ConnectRESTDialog
 : public QDialog
 {
     Q_OBJECT
