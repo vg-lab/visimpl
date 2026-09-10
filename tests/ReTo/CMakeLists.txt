@@ -24,15 +24,6 @@ add_project_test(
 )
 
 add_project_test(
-  TARGET_NAME test_reto_shader_program
-  SOURCES
-    shader_program.cpp
-  LINK_LIBRARIES
-    visimpl::VisimplTesting
-    ReTo::ReTo
-)
-
-add_project_test(
   TARGET_NAME test_reto_spline
   SOURCES
     spline.cpp
@@ -41,3 +32,16 @@ add_project_test(
     GLEW::GLEW
     FreeGLUT::freeglut
 )
+
+if(UNIX AND NOT APPLE AND DEFINED ENV{DISPLAY} AND NOT "$ENV{DISPLAY}" STREQUAL "")
+  add_project_test(
+    TARGET_NAME test_reto_shader_program
+    SOURCES
+      shader_program.cpp
+    LINK_LIBRARIES
+      visimpl::VisimplTesting
+      ReTo::ReTo
+  )
+else()
+  message(WARNING "GLUT tests disabled: DISPLAY environment variable is not available")
+endif()
